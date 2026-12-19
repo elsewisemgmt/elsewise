@@ -11,11 +11,10 @@ const imageDirectory = (name: string) => ({
   publicPath: `../../assets/images/${name}/`,
 });
 
-/** Photographer credit is contractual, so it is required wherever a shot is. */
+/** Some shots have no credit to give; leave blank to omit the credit line. */
 const creditField = fields.text({
   label: 'Photographer credit',
-  description: 'Rendered wherever this shot appears. Required.',
-  validation: { isRequired: true },
+  description: 'Rendered wherever this shot appears. Optional.',
 });
 
 const altField = fields.text({
@@ -91,11 +90,45 @@ export default config({
           validation: { isRequired: true },
         }),
         longBio: fields.markdoc({ label: 'Long bio' }),
+        role: fields.text({
+          label: 'Roles',
+          description: 'e.g. Pianist | Producer | Live Set Artist',
+        }),
         genres: fields.array(fields.text({ label: 'Genre' }), {
           label: 'Genres',
           itemLabel: (props) => props.value,
           validation: { length: { min: 1 } },
         }),
+        atAGlance: fields.array(
+          fields.object({
+            heading: fields.text({
+              label: 'Heading',
+              validation: { isRequired: true },
+            }),
+            items: fields.array(
+              fields.object({
+                label: fields.text({ label: 'Label (bold, optional)' }),
+                text: fields.text({
+                  label: 'Text',
+                  multiline: true,
+                  description: 'Wrap titles in *asterisks* for italics.',
+                  validation: { isRequired: true },
+                }),
+              }),
+              {
+                label: 'Items',
+                itemLabel: (props) =>
+                  props.fields.label.value || props.fields.text.value,
+              },
+            ),
+          }),
+          {
+            label: 'At a glance',
+            description:
+              'Headed lists of releases, highlights and education shown beside the bio.',
+            itemLabel: (props) => props.fields.heading.value,
+          },
+        ),
         status: fields.select({
           label: 'Status',
           options: [
@@ -118,6 +151,11 @@ export default config({
           },
           { label: 'Hero image' },
         ),
+        imageFocus: fields.text({
+          label: 'Photo focus',
+          description:
+            'Where to centre the photo in its frame, as horizontal% vertical%, e.g. 50% 30%. Leave empty for the default (50% 35%).',
+        }),
 
         pressShots: fields.array(
           fields.object({

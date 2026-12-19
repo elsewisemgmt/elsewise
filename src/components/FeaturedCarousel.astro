@@ -112,24 +112,40 @@ const slideLabel = (slide: CarouselSlide) =>
    * in the same corner, so overlapping them mid-transition renders one name on
    * top of the other and reads as a glitch. The outgoing slide clears first,
    * and the incoming one waits for it.
+   *
+   * The slide itself never transforms: scaling the whole card would push its
+   * edges past the frame and creep them back. The settle zoom lives on the
+   * photograph inside the card's clipped media box instead. It uses the
+   * individual `scale` property so it composes with the cards' own `transform`
+   * animations (scroll drift, hover) rather than being overridden by them.
    */
   .featured__slide {
     grid-area: 1 / 1;
     opacity: 0;
-    transform: scale(1.015);
-    transition:
-      opacity 340ms var(--ease),
-      transform 700ms var(--ease);
+    transition: opacity 340ms var(--ease);
     pointer-events: none;
   }
 
   .featured__slide[data-active] {
     opacity: 1;
-    transform: none;
     pointer-events: auto;
+    transition: opacity 480ms var(--ease) 300ms;
+  }
+
+  .featured__slide :global(.card__media img),
+  .featured__slide :global(.news-card__media img) {
+    scale: 1.015;
     transition:
-      opacity 480ms var(--ease) 300ms,
-      transform 900ms var(--ease) 300ms;
+      scale 700ms var(--ease),
+      transform var(--duration) var(--ease);
+  }
+
+  .featured__slide[data-active] :global(.card__media img),
+  .featured__slide[data-active] :global(.news-card__media img) {
+    scale: none;
+    transition:
+      scale 900ms var(--ease) 300ms,
+      transform var(--duration) var(--ease);
   }
 
   /*
@@ -174,6 +190,17 @@ const slideLabel = (slide: CarouselSlide) =>
     padding-block-end: calc(var(--space-lg) + var(--featured-controls-space, 0rem));
   }
 
+  @media (max-width: 40rem) {
+    .featured[data-enhanced] .featured__controls {
+      padding-inline: var(--space-md);
+    }
+
+    .featured :global(.card--lead .card__reveal),
+    .featured :global(.news-card__body) {
+      padding-block-end: calc(var(--space-md) + var(--featured-controls-space, 0rem));
+    }
+  }
+
   .featured__dots {
     display: flex;
     gap: var(--space-xs);
@@ -186,14 +213,20 @@ const slideLabel = (slide: CarouselSlide) =>
   .featured__dot {
     appearance: none;
     border: 0;
-    padding: var(--space-xs) 0;
+    padding: 0;
     background: none;
     cursor: pointer;
     inline-size: clamp(2rem, 6vw, 3.5rem);
+    /* 44px tap target; the negative margin keeps the row at its old height. */
+    display: flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    margin-block: -0.8125rem;
   }
 
   .featured__dot-fill {
     display: block;
+    inline-size: 100%;
     block-size: 2px;
     /* Sits on imagery, so the track is a translucent light rather than the
        theme's rule colour, which would vanish against a photograph. */
@@ -235,6 +268,8 @@ const slideLabel = (slide: CarouselSlide) =>
     border: 0;
     background: none;
     padding: var(--space-xs) 0;
+    min-block-size: 2.75rem;
+    margin-block: -0.5rem;
     color: var(--on-scrim-muted);
     cursor: pointer;
     transition: color var(--duration-fast) var(--ease);
@@ -245,8 +280,9 @@ const slideLabel = (slide: CarouselSlide) =>
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .featured__slide {
-      transform: none;
+    .featured__slide :global(.card__media img),
+    .featured__slide :global(.news-card__media img) {
+      scale: none;
     }
 
     .featured[data-playing] .featured__dot[aria-selected='true'] .featured__dot-fill::after {

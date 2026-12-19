@@ -40,8 +40,8 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
         src={coverImage.src}
         alt={coverImage.alt}
         formats={['avif', 'webp']}
-        widths={[600, 900, 1400, 1800]}
-        sizes="(min-width: 1100px) 70vw, 94vw"
+        widths={[640, 960, 1280, 1920, 2560]}
+        sizes="(min-width: 1344px) 1248px, calc(100vw - 2 * clamp(1.25rem, 0.5rem + 3vw, 4rem))"
         loading="eager"
         fetchpriority="high"
       />
@@ -103,6 +103,10 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
   .post__cover :global(img) {
     width: 100%;
     height: auto;
+    aspect-ratio: 16 / 10;
+    min-height: 16rem;
+    max-height: 50vh;
+    object-fit: cover;
   }
 
   .post__related {

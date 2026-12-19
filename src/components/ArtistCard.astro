@@ -22,17 +22,55 @@ interface Props {
 }
 
 const { artist, variant = 'grid', eager = false, reveal = true } = Astro.props;
-const { name, tagline, genres, heroImage, manager, bookingTerritories, status } = artist.data;
+const { name, tagline, genres, heroImage, manager, bookingTerritories, status, imageFocus } =
+  artist.data;
 const isLead = variant === 'lead';
 
-const widths = isLead ? [640, 960, 1400, 1900] : [400, 600, 800, 1200];
+/*
+ * Widths reach at least 2x the largest rendered width, so 2x screens stay
+ * sharp; Astro never upscales past the source.
+ *
+ * Lead: the plate spans the content width, 1248px once the page hits its
+ * 1344px cap, otherwise the viewport minus both gutters. Largest 1248px -> 2496.
+ *
+ * Grid: the roster is auto-fill with a 220px minimum and a 20px gap. The widest
+ * a column gets in each band is ~340px (2 columns, up to 48rem), ~300px (3, up
+ * to 64rem), ~280px (4, up to 80rem) and 233.6px = (1248 - 4 x 20) / 5 beyond.
+ * At 40rem and below there are exactly 2 columns with a 0.75rem gap. Largest
+ * ~340px -> 680 (more for landscape sources, see coverFactor), so the top
+ * entries are 1000 (3x phones) and 1400.
+ */
+/*
+ * object-fit: cover renders a source wider than its box at box height x source
+ * ratio, so every length below is scaled by coverFactor. Boxes: grid 4/5, lead
+ * ~1.95 (1248x640) on desktop. Below 48rem the lead assumes a 3:2 source (1.5 x 60vh).
+ */
+const gutter = 'clamp(1.25rem, 0.5rem + 3vw, 4rem)';
+const boxRatio = isLead ? 1.95 : 4 / 5;
+const coverFactor = Number(
+  Math.max(1, heroImage.src.width / heroImage.src.height / boxRatio).toFixed(2),
+);
+const px = (n: number) => `${Math.round(n * coverFactor)}px`;
+const scaled = (expr: string) => `calc((${expr}) * ${coverFactor})`;
+const widths = isLead ? [640, 960, 1280, 1920, 2560, 2880] : [360, 480, 600, 700, 1000, 1400];
 const sizes = isLead
-  ? '(min-width: 1200px) 76rem, 94vw'
-  : '(min-width: 1100px) 32vw, (min-width: 700px) 46vw, 92vw';
+  ? [
+      `(min-width: 1344px) ${px(1248)}`,
+      `(min-width: 48rem) ${scaled(`100vw - 2 * ${gutter}`)}`,
+      `max(calc(100vw - 2 * ${gutter}), clamp(630px, 90vh, 960px))`,
+    ].join(', ')
+  : [
+      `(max-width: 40rem) ${scaled(`(100vw - 2 * ${gutter} - 0.75rem) / 2`)}`,
+      `(max-width: 48rem) ${scaled(`(100vw - 2 * ${gutter} - 1.25rem) / 2`)}`,
+      `(max-width: 64rem) ${px(300)}`,
+      `(max-width: 80rem) ${px(280)}`,
+      px(234),
+    ].join(', ');
+const hasCredit = Boolean(heroImage.credit);
 ---
 
 <article class:list={['card', isLead && 'card--lead']} data-reveal={reveal ? '' : undefined}>
-  <div class="card__media">
+  <div class="card__media" style={imageFocus ? `--focus: ${imageFocus}` : undefined}>
     <Picture
       src={heroImage.src}
       alt={heroImage.alt}
@@ -43,13 +81,16 @@ const sizes = isLead
       fetchpriority={eager ? 'high' : 'auto'}
     />
 
-    <h3 class="card__name">
-      <a class="card__link" href={`/artists/${artist.id}/`}>{name}</a>
-    </h3>
+    <div class="card__head">
+      <h3 class="card__name">
+        <a class="card__link" href={`/artists/${artist.id}/`}>{name}</a>
+      </h3>
+      {!isLead && <p class="card__genres">{genres.join(' · ')}</p>}
+    </div>
 
     <div class="card__reveal">
       <p class="card__tagline">{tagline}</p>
-      <p class="card__genres">{genres.join(' · ')}</p>
+      {isLead && <p class="card__genres">{genres.join(' · ')}</p>}
       {
         isLead && bookingTerritories && (
           <p class="card__territories">
@@ -57,17 +98,19 @@ const sizes = isLead
           </p>
         )
       }
-      <div class="card__meta">
-        {
-          manager && (
-            <p class="card__manager">
-              <span class="card__meta-role">Manager</span>{' '}
-              <ContactLink contact={manager} />
-            </p>
-          )
-        }
-        <p class="card__credit">Photo: {heroImage.credit}</p>
-      </div>
+      {
+        (manager || hasCredit) && (
+          <div class="card__meta">
+            {manager && (
+              <p class="card__manager">
+                <span class="card__meta-role">Manager</span>{' '}
+                <ContactLink contact={manager} />
+              </p>
+            )}
+            {hasCredit && <p class="card__credit">Photo: {heroImage.credit}</p>}
+          </div>
+        )
+      }
     </div>
 
     {status === 'associate' && <p class="card__status label">Associate</p>}
@@ -93,14 +136,10 @@ const sizes = isLead
     isolation: isolate;
   }
 
+  /* The carousel plate is a fixed band, not a ratio: 420-640px, ~60vh. */
   .card--lead .card__media {
-    aspect-ratio: 16 / 10;
-  }
-
-  @media (max-width: 40rem) {
-    .card--lead .card__media {
-      aspect-ratio: 4 / 5;
-    }
+    aspect-ratio: auto;
+    height: clamp(26.25rem, 60vh, 40rem);
   }
 
   /*
@@ -137,14 +176,29 @@ const sizes = isLead
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: var(--focus, 50% 35%);
     transition: transform var(--duration) var(--ease);
   }
 
-  .card__name {
+  /* Name and (grid) genres share the top scrim and are always visible. */
+  .card__head {
     align-self: start;
     justify-self: start;
     z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
     margin: var(--space-sm) var(--space-md);
+    max-width: calc(100% - 2 * var(--space-md));
+  }
+
+  .card--lead .card__head {
+    margin: var(--space-md) var(--space-lg);
+    max-width: calc(100% - 2 * var(--space-lg));
+  }
+
+  .card__name {
+    margin: 0;
     color: var(--on-scrim);
     font-size: var(--text-lg);
     font-weight: 600;
@@ -153,7 +207,6 @@ const sizes = isLead
   }
 
   .card--lead .card__name {
-    margin: var(--space-md) var(--space-lg);
     font-size: var(--text-2xl);
   }
 
@@ -206,6 +259,9 @@ const sizes = isLead
 
   .card--lead .card__reveal {
     padding: var(--space-lg);
+    background:
+      var(--scrim-bottom),
+      linear-gradient(to top, var(--scrim), transparent 60%);
   }
 
   .card__reveal :global(a) {
@@ -258,6 +314,20 @@ const sizes = isLead
     color: var(--on-scrim-muted);
   }
 
+  /* A 44px tap target on the lead plate without growing the row. */
+  .card--lead .card__manager {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+  }
+
+  .card--lead .card__manager :global(.contact-link) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    margin-block: -0.875rem;
+  }
+
   .card__meta-role {
     font-stretch: var(--width-label);
     letter-spacing: var(--tracking-label);
@@ -271,6 +341,60 @@ const sizes = isLead
     font-size: var(--text-xs);
     letter-spacing: 0.04em;
     color: var(--on-scrim-muted);
+  }
+
+  /*
+   * Narrow screens. The roster is two columns of ~160px: cards show name,
+   * genres and the (contractual) photo credit, small; tagline and manager
+   * are left to the artist page. The lead plate keeps everything but is
+   * tightened so it fits the 420px minimum height beside the carousel controls.
+   */
+  @media (max-width: 40rem) {
+    .card:not(.card--lead) .card__head {
+      margin: var(--space-xs) var(--space-sm);
+      max-width: calc(100% - 2 * var(--space-sm));
+    }
+
+    .card:not(.card--lead) .card__name {
+      font-size: var(--text-base);
+      overflow-wrap: anywhere;
+    }
+
+    .card:not(.card--lead) .card__genres {
+      font-size: var(--text-xs);
+      overflow-wrap: anywhere;
+    }
+
+    .card:not(.card--lead) .card__reveal {
+      padding: var(--space-sm);
+    }
+
+    .card:not(.card--lead) .card__tagline,
+    .card:not(.card--lead) .card__manager {
+      display: none;
+    }
+
+    .card:not(.card--lead) .card__credit {
+      font-size: var(--text-xs);
+      overflow-wrap: anywhere;
+    }
+
+    .card--lead .card__head {
+      margin: var(--space-md);
+      max-width: calc(100% - 2 * var(--space-md));
+    }
+
+    .card--lead .card__reveal {
+      padding: var(--space-md);
+    }
+
+    .card--lead .card__tagline {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow: hidden;
+    }
   }
 
   /*

@@ -1,5 +1,12 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+const artists = (await getCollection('artists'))
+  .filter((artist) => artist.data.status !== 'archived')
+  .sort((a, b) =>
+    a.data.name.localeCompare(b.data.name, undefined, { sensitivity: 'base' }),
+  );
 ---
 
 <BaseLayout
@@ -8,38 +15,57 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 >
   <section class="about page">
     <h1>About</h1>
-    <div class="about__body stack">
-      <p class="about__lead">
-        Elsewise is a future-forward management agency based in Amsterdam.
-      </p>
-      <p>
-        We work with artists who come from serious musicianship and take it
-        somewhere new. Our roster mostly comes out of Amsterdam's jazz and
-        improvisation scene: players trained in harmony, groove and real-time
-        interplay who now apply that craft to electronic music, club culture
-        and genre-crossing projects.
-      </p>
-      <p>
-        That shapes how we work. The acts we represent range from cosmic funk
-        duos and instrumental bands to producer-pianists and live electronic
-        trios. They all build the music in real time on stage, and we look for
-        promoters, festivals and partners who value that.
-      </p>
-      <p>
-        Elsewise handles the day-to-day management of our artists: strategy,
-        releases, live development and partnerships. We are the first point of
-        contact for promoters, festivals, press and sync. For any enquiry about
-        an artist on the roster, get in touch and we'll get back to you
-        directly.
-      </p>
-      <p>
-        Press kits, hi-res photos, tech riders and stage plots for every artist
-        on the roster are available on request by email.
-      </p>
-      <p>
-        Management enquiries:{' '}
-        <a href="mailto:info@elsewisemgmt.com">info@elsewisemgmt.com</a>
-      </p>
+    <div class="about__grid">
+      <div class="about__body stack">
+        <p class="about__lead">
+          Elsewise is a future-forward management agency based in Amsterdam.
+        </p>
+        <p>
+          We work with artists who come from serious musicianship and take it
+          somewhere new. Our roster mostly comes out of Amsterdam's jazz and
+          improvisation scene: players trained in harmony, groove and real-time
+          interplay who now apply that craft to electronic music, club culture
+          and genre-crossing projects.
+        </p>
+        <p>
+          That shapes how we work. The acts we represent range from cosmic funk
+          duos and instrumental bands to producer-pianists and live electronic
+          trios. They all build the music in real time on stage, and we look for
+          promoters, festivals and partners who value that.
+        </p>
+        <p>
+          Elsewise handles the day-to-day management of our artists: strategy,
+          releases, live development and partnerships. We are the first point of
+          contact for promoters, festivals, press and sync. For any enquiry about
+          an artist on the roster, get in touch and we'll get back to you
+          directly.
+        </p>
+        <p>
+          Press kits, hi-res photos, tech riders and stage plots for every artist
+          on the roster are available on request by email.
+        </p>
+      </div>
+      <aside class="about__aside" aria-label="Roster and contact">
+        <section class="about__block">
+          <h2 class="label">Roster</h2>
+          <ul class="about__roster">
+            {
+              artists.map((artist) => (
+                <li>
+                  <a href={`/artists/${artist.id}/`}>{artist.data.name}</a>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+        <section class="about__block">
+          <h2 class="label">Contact</h2>
+          <p>Management enquiries</p>
+          <p>
+            <a href="mailto:info@elsewisemgmt.com">info@elsewisemgmt.com</a>
+          </p>
+        </section>
+      </aside>
     </div>
   </section>
 </BaseLayout>
@@ -53,8 +79,78 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     font-size: var(--text-2xl);
   }
 
-  .about__body {
+  .about__grid {
+    display: grid;
+    gap: var(--space-xl);
     margin-block-start: var(--space-lg);
+  }
+
+  .about__body {
+    max-width: 65ch;
+  }
+
+  .about__aside {
+    display: grid;
+    gap: var(--space-lg);
+    align-content: start;
+  }
+
+  .about__block p {
+    margin: 0;
+  }
+
+  .about__block h2 {
+    margin: 0 0 var(--space-xs);
+  }
+
+  .about__block .label + p {
+    margin-block-start: 0;
+  }
+
+  .about__roster {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .about__roster a,
+  .about__block a {
+    text-decoration: none;
+  }
+
+  .about__block a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+  }
+
+  .about__roster a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    border-block-end: 1px solid var(--color-rule);
+  }
+
+  .about__roster a:hover,
+  .about__roster a:focus-visible,
+  .about__block p a:hover,
+  .about__block p a:focus-visible {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  @media (min-width: 64rem) {
+    .about__grid {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+      gap: var(--space-2xl);
+      align-items: start;
+    }
+
+    .about__roster a {
+      min-height: 0;
+      padding-block: var(--space-xs);
+    }
   }
 
   .about__lead {

@@ -25,12 +25,13 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 -->
 <article class="news-card">
   <div class="news-card__media">
+    {/* Below 48rem a 3:2 source covers the fixed-height box wider than the box itself (1.5 x 60vh). */}
     <Picture
       src={coverImage.src}
       alt={coverImage.alt}
       formats={['avif', 'webp']}
-      widths={[640, 960, 1400, 1900]}
-      sizes="(min-width: 1200px) 76rem, 94vw"
+      widths={[640, 960, 1280, 1920, 2560, 2880]}
+      sizes="(min-width: 1344px) 1248px, (min-width: 48rem) calc(100vw - 2 * clamp(1.25rem, 0.5rem + 3vw, 4rem)), max(calc(100vw - 2 * clamp(1.25rem, 0.5rem + 3vw, 4rem)), clamp(630px, 90vh, 960px))"
       loading={eager ? 'eager' : 'lazy'}
       fetchpriority={eager ? 'high' : 'auto'}
     />
@@ -65,15 +66,9 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
     grid-template-rows: minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
     overflow: hidden;
-    aspect-ratio: 16 / 10;
+    height: clamp(26.25rem, 60vh, 40rem);
     background: var(--color-surface);
     isolation: isolate;
-  }
-
-  @media (max-width: 40rem) {
-    .news-card__media {
-      aspect-ratio: 4 / 5;
-    }
   }
 
   .news-card__media > * {
@@ -131,7 +126,9 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
     justify-content: flex-end;
     gap: var(--space-2xs);
     padding: var(--space-lg);
-    background: var(--scrim-bottom);
+    background:
+      var(--scrim-bottom),
+      linear-gradient(to top, var(--scrim), transparent 60%);
     color: var(--on-scrim);
     /* Let clicks through to the stretched link. */
     pointer-events: none;
@@ -152,6 +149,25 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
     max-width: 44ch;
     font-size: var(--text-lg);
     line-height: 1.4;
+  }
+
+  /* Tightened so title, excerpt and carousel controls fit the 420px minimum. */
+  @media (max-width: 40rem) {
+    .news-card__title {
+      margin: var(--space-md);
+    }
+
+    .news-card__body {
+      padding: var(--space-md);
+    }
+
+    .news-card__excerpt {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+      overflow: hidden;
+    }
   }
 
   /* The same slow scroll-driven drift as the artist lead plate. */

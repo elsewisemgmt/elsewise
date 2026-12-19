@@ -100,7 +100,11 @@ const year = new Date().getFullYear();
       }
 
       nav a {
-        font-size: var(--text-xs);
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 2.75rem;
+        padding-inline: var(--space-xs);
+        font-size: 0.875rem;
         font-weight: 500;
         letter-spacing: var(--tracking-label);
         text-transform: uppercase;
@@ -121,9 +125,12 @@ const year = new Date().getFullYear();
 
       .site-footer p {
         max-width: none;
+        font-size: var(--text-sm);
       }
 
       .site-footer a {
+        display: inline-block;
+        padding-block: var(--space-xs);
         text-transform: none;
       }
     </style>

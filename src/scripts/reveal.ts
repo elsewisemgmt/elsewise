@@ -13,7 +13,9 @@
  *
  * The hiding styles only apply once this script marks <html data-reveal-ready>,
  * so content stays visible if JS fails or never runs. Reduced motion opts out
- * entirely rather than shortening anything, since the point is to not move.
+ * entirely rather than shortening anything, since the point is to not move. The
+ * preference is watched live: if it switches to reduce mid-session, everything
+ * still hidden is revealed at once and observation stops.
  */
 import { prefersReducedMotion } from './motion';
 
@@ -64,6 +66,12 @@ function reveal() {
   );
 
   for (const target of targets) observer.observe(target);
+
+  prefersReducedMotion.addEventListener('change', () => {
+    if (!prefersReducedMotion.matches) return;
+    observer.disconnect();
+    for (const target of targets) target.setAttribute('data-revealed', '');
+  });
 }
 
 reveal();

@@ -103,7 +103,7 @@ const roster = artists;
   }
 
   .roster__rest {
-    margin-block-start: var(--space-2xl);
+    margin-block-start: var(--space-xl);
   }
 
   .roster__label {
@@ -112,8 +112,15 @@ const roster = artists;
 
   .roster__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(13.75rem, 100%), 1fr));
     gap: var(--space-xl) var(--space-md);
     margin-block-start: var(--space-lg);
+  }
+
+  @media (max-width: 40rem) {
+    .roster__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md) var(--space-sm);
+    }
   }
 </style>

@@ -3,9 +3,11 @@ import { getCollection, render } from 'astro:content';
 import { Picture } from 'astro:assets';
 import type { GetStaticPaths } from 'astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import ArtistLinks from '../../components/ArtistLinks.astro';
+import ListenLinks from '../../components/ListenLinks.astro';
+import SocialLinks from '../../components/SocialLinks.astro';
 import ContactLink from '../../components/ContactLink.astro';
 import { resolveAssetUrl, assetFileName } from '../../lib/assets';
+import { inlineEmphasis } from '../../lib/text';
 
 export const getStaticPaths = (async () => {
   const artists = await getCollection('artists');
@@ -20,7 +22,10 @@ const {
   name,
   tagline,
   shortBio,
+  role,
   genres,
+  atAGlance,
+  imageFocus,
   heroImage,
   pressShots,
   links,
@@ -36,61 +41,116 @@ const documents = [
   techRider ? { label: 'Tech rider', ref: techRider } : null,
   stagePlot ? { label: 'Stage plot', ref: stagePlot } : null,
 ].filter((doc) => doc !== null);
+
+// Landscape sources are cropped to the 4:5 frame by cover, so the image renders wider than the frame; scale sizes to match.
+const coverFactor = Math.max(1, heroImage.src.width / heroImage.src.height / (4 / 5));
+const scale = (length: string) => `calc((${length}) * ${Number(coverFactor.toFixed(2))})`;
+const heroSizes = [
+  `(min-width: 1344px) ${Number((508 * coverFactor).toFixed(2))}px`,
+  `(min-width: 64rem) ${scale('39.17vw - 18px')}`,
+  `(min-width: 48rem) ${scale('37.6vw - 19px')}`,
+  scale('94vw - 16px'),
+].join(', ');
+
+// A label repeated by consecutive items is shown once, on the first of them.
+const glanceSections = atAGlance.map((section) => ({
+  heading: section.heading,
+  items: section.items.map((item, i) => ({
+    ...item,
+    showLabel: item.label !== undefined && item.label !== section.items[i - 1]?.label,
+  })),
+}));
 ---
 
 <BaseLayout title={name} description={tagline}>
   <article class="artist page">
     <header class="artist__header">
-      <p class="label">{genres.join(' · ')}</p>
-      <h1>{name}</h1>
-      <p class="artist__tagline">{tagline}</p>
+      <figure class="artist__photo">
+        <div class="artist__frame" style={`--focus: ${imageFocus ?? '50% 35%'}`}>
+          <Picture
+            src={heroImage.src}
+            alt={heroImage.alt}
+            formats={['avif', 'webp']}
+            widths={[480, 800, 1100, 1500, 2000, 2600, 3200]}
+            sizes={heroSizes}
+            loading="eager"
+            fetchpriority="high"
+          />
+        </div>
+        {heroImage.credit && <figcaption class="credit">Photo: {heroImage.credit}</figcaption>}
+      </figure>
+
+      <div class="artist__info">
+        <p class="label">{genres.join(' · ')}</p>
+        <h1>{name}</h1>
+        {role && <p class="artist__role">{role}</p>}
+        <p class="artist__tagline">{tagline}</p>
+
+        <div class="artist__links">
+          <ListenLinks links={links} />
+          <SocialLinks links={links} />
+        </div>
+
+        {
+          (manager || bookingAgent) && (
+            <section class="artist__representation">
+              <h2 class="label">Representation</h2>
+              <dl class="artist__contacts">
+                {manager && (
+                  <div>
+                    <dt class="label">Manager</dt>
+                    <dd>
+                      <ContactLink contact={manager} />
+                    </dd>
+                  </div>
+                )}
+                {bookingAgent && (
+                  <div>
+                    <dt class="label">Booking</dt>
+                    <dd>
+                      <ContactLink contact={bookingAgent} />
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+          )
+        }
+      </div>
     </header>
 
-    <figure class="artist__hero">
-      <Picture
-        src={heroImage.src}
-        alt={heroImage.alt}
-        formats={['avif', 'webp']}
-        widths={[600, 900, 1400, 1800]}
-        sizes="(min-width: 1100px) 70vw, 94vw"
-        loading="eager"
-        fetchpriority="high"
-      />
-      <figcaption class="credit">Photo: {heroImage.credit}</figcaption>
-    </figure>
+    <div class:list={['artist__body', { 'artist__body--solo': glanceSections.length === 0 }]}>
+      <div class="artist__bio stack">
+        <p class="artist__short-bio">{shortBio}</p>
+        <Content />
+      </div>
 
-    <div class="artist__body stack">
-      <p class="artist__short-bio">{shortBio}</p>
-      <Content />
+      {
+        glanceSections.length > 0 && (
+          <aside class="artist__aside" aria-labelledby="at-a-glance" data-sticky-aside>
+            <h2 id="at-a-glance" class="label">
+              At a glance
+            </h2>
+            {glanceSections.map((section) => (
+              <section class="glance__section">
+                <h3 class="label">{section.heading}</h3>
+                <ul class="glance__list">
+                  {section.items.map((item) => (
+                    <li>
+                      {item.showLabel && <strong class="glance__label">{item.label}:</strong>}
+                      <span
+                        class:list={['glance__text', { 'glance__text--full': !item.label }]}
+                        set:html={inlineEmphasis(item.text)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </aside>
+        )
+      }
     </div>
-
-    <ArtistLinks links={links} />
-
-    {
-      (manager || bookingAgent) && (
-        <section class="artist__section">
-          <h2 class="label">Representation</h2>
-          <dl class="artist__contacts">
-            {manager && (
-              <div>
-                <dt class="label">Manager</dt>
-                <dd>
-                  <ContactLink contact={manager} />
-                </dd>
-              </div>
-            )}
-            {bookingAgent && (
-              <div>
-                <dt class="label">Booking</dt>
-                <dd>
-                  <ContactLink contact={bookingAgent} />
-                </dd>
-              </div>
-            )}
-          </dl>
-        </section>
-      )
-    }
 
     {
       bookingTerritories && (
@@ -131,21 +191,20 @@ const documents = [
                   src={shot.src}
                   alt={shot.alt}
                   formats={['avif', 'webp']}
-                  widths={[400, 700, 1000]}
-                  sizes="(min-width: 900px) 30vw, 90vw"
+                  widths={[400, 700, 1100]}
+                  sizes="(min-width: 1344px) 297px, (min-width: 1170px) calc(23.5vw - 19px), (min-width: 877px) calc(31.33vw - 19px), (min-width: 583px) calc(47vw - 18px), calc(94vw - 16px)"
                   loading="lazy"
                 />
-                <figcaption class="credit">
-                  Photo: {shot.credit}
-                  {shot.hiRes && (
-                    <>
-                      {' — '}
+                {(shot.credit || shot.hiRes) && (
+                  <figcaption class="credit">
+                    {shot.credit && <span>Photo: {shot.credit}</span>}
+                    {shot.hiRes && (
                       <a href={resolveAssetUrl(shot.hiRes)} download={assetFileName(shot.hiRes)}>
-                        hi-res
+                        Hi-res
                       </a>
-                    </>
-                  )}
-                </figcaption>
+                    )}
+                  </figcaption>
+                )}
               </figure>
             ))}
           </div>
@@ -155,14 +214,59 @@ const documents = [
   </article>
 </BaseLayout>
 
+<script>
+  import '../../scripts/sticky-aside';
+</script>
+
 <style>
   .artist {
-    padding-block: var(--space-xl);
+    padding-block: var(--space-lg) var(--space-xl);
   }
 
-  .artist__header h1 {
-    font-size: var(--text-3xl);
+  /* Mobile order is the source order: photo, info, then bio, then sidebar. */
+  .artist__header {
+    display: grid;
+    gap: var(--space-md);
+  }
+
+  .artist__photo {
+    margin: 0;
+  }
+
+  /* A fixed 4:5 frame keeps every roster page the same shape whatever the source ratio. */
+  .artist__frame {
+    inline-size: 100%;
+    aspect-ratio: 4 / 5;
+    max-block-size: 70svh;
+    overflow: clip;
+  }
+
+  .artist__frame :global(picture) {
+    display: block;
+    block-size: 100%;
+  }
+
+  .artist__frame :global(img) {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: var(--focus);
+  }
+
+  .artist__info > * + * {
+    margin-block-start: var(--space-md);
+  }
+
+  .artist__info h1 {
+    font-size: var(--text-2xl);
     margin-block-start: var(--space-xs);
+    overflow-wrap: anywhere;
+  }
+
+  .artist__role {
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+    margin-block: var(--space-xs) 0;
   }
 
   .artist__tagline {
@@ -172,33 +276,95 @@ const documents = [
     max-width: 46ch;
   }
 
-  .artist__hero {
-    margin: var(--space-xl) 0;
+  .artist__links {
+    display: grid;
+    gap: var(--space-xs);
   }
 
-  .artist__hero :global(img) {
-    width: 100%;
-    height: auto;
+  .artist__contacts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-xl);
+    margin: var(--space-xs) 0 0;
+  }
+
+  .artist__contacts dd {
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+
+  /* ContactLink is shared, so its tap target is sized here, where it is used. */
+  .artist__contacts :global(.contact-link),
+  .artist__docs a,
+  .credit a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+  }
+
+  .artist__body {
+    display: grid;
+    gap: var(--space-xl);
+    margin-block-start: var(--space-xl);
+  }
+
+  /* One measure for every kind of bio text, so the lead and the body line up. */
+  .artist__bio {
+    max-width: 65ch;
+  }
+
+  .artist__bio :global(p),
+  .artist__bio :global(li) {
+    max-width: none;
+  }
+
+  .artist__bio :global(ul),
+  .artist__bio :global(ol) {
+    padding-inline-start: 1.1em;
   }
 
   .artist__short-bio {
     font-size: var(--text-lg);
   }
 
+  .artist__aside > * + * {
+    margin-block-start: var(--space-lg);
+  }
+
+  .glance__section > h3 {
+    margin-block-end: var(--space-xs);
+  }
+
+  /*
+   * Two shared columns per section: the label column is as wide as the longest
+   * label, so continued items line their text up under the first one.
+   */
+  .glance__list {
+    display: grid;
+    grid-template-columns: fit-content(40%) minmax(0, 1fr);
+    column-gap: var(--space-xs);
+    row-gap: var(--space-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .glance__list li {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+  }
+
+  .glance__text {
+    grid-column: 2;
+  }
+
+  .glance__text--full {
+    grid-column: 1 / -1;
+  }
+
   .artist__section {
     margin-block-start: var(--space-xl);
-  }
-
-  .artist__contacts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-md) var(--space-xl);
-    margin: var(--space-sm) 0 0;
-  }
-
-  .artist__contacts dd {
-    margin: var(--space-2xs) 0 0;
-    font-size: var(--text-lg);
   }
 
   .artist__docs {
@@ -207,7 +373,7 @@ const documents = [
     list-style: none;
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-md);
+    gap: 0 var(--space-md);
   }
 
   .artist__shots {
@@ -219,5 +385,67 @@ const documents = [
 
   .artist__shots figure {
     margin: 0;
+  }
+
+  .artist__shots figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-sm);
+  }
+
+  /*
+   * Tablet: photo and info stay side by side. At 768px the info column is still
+   * ~400px, enough for the listen buttons to wrap onto two rows without crowding.
+   */
+  @media (min-width: 48rem) {
+    .artist__header {
+      grid-template-columns: 2fr 3fr;
+      column-gap: var(--space-lg);
+      align-items: start;
+    }
+  }
+
+  /* Desktop: a shared 12-column grid so the body lines up under the header. */
+  @media (min-width: 64rem) {
+    .artist__header,
+    .artist__body {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--space-md);
+    }
+
+    .artist__photo {
+      grid-column: 1 / span 5;
+    }
+
+    /* Capped by viewport height so photo, name and contacts fit one screen. */
+    .artist__frame {
+      inline-size: min(100%, calc((100svh - 12rem) * 0.8));
+    }
+
+    .artist__info {
+      grid-column: 6 / -1;
+      padding-inline-start: var(--space-lg);
+    }
+
+    .artist__bio {
+      grid-column: 1 / span 7;
+    }
+
+    .artist__body--solo .artist__bio {
+      grid-column: 6 / -1;
+      padding-inline-start: var(--space-lg);
+    }
+
+    .artist__aside {
+      grid-column: 8 / -1;
+      align-self: start;
+      padding-inline-start: var(--space-lg);
+    }
+
+    .artist__aside[data-sticky] {
+      position: sticky;
+      inset-block-start: var(--space-lg);
+    }
   }
 </style>

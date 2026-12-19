@@ -15,6 +15,32 @@ const emptyToUndefined = (value: unknown) =>
 const optionalUrl = z.preprocess(emptyToUndefined, z.url().optional());
 const optionalText = z.preprocess(emptyToUndefined, z.string().min(1).optional());
 
+/** Blank, whitespace-only and the literal "none" all mean "no credit". */
+const optionalCredit = z.preprocess(
+  (value) =>
+    typeof value === 'string' && ['', 'none'].includes(value.trim().toLowerCase())
+      ? undefined
+      : emptyToUndefined(value),
+  z.string().min(1).optional(),
+);
+
+/** A CSS object-position as two percentages, e.g. "50% 30%". */
+const optionalImageFocus = z.preprocess(
+  emptyToUndefined,
+  z
+    .string()
+    .regex(/^\d{1,3}% \d{1,3}%$/, 'imageFocus must look like "50% 30%"')
+    .optional(),
+);
+
+/** One headed list in an artist's "At a glance" block. */
+const atAGlanceSection = z.object({
+  heading: z.string().min(1),
+  items: z
+    .array(z.object({ label: optionalText, text: z.string().min(1) }))
+    .min(1),
+});
+
 /**
  * A reference to a heavy file held outside the repo (R2 today).
  * Either a bare key or a full URL — see src/lib/assets.ts.
@@ -69,24 +95,27 @@ const artists = defineCollection({
       name: z.string(),
       tagline: z.string(),
       shortBio,
+      role: optionalText,
       genres: z.array(z.string()).min(1),
+      atAGlance: z.array(atAGlanceSection).default([]),
       status: z.enum(['active', 'associate', 'archived']).default('active'),
 
       // Alt text is a required schema field, not an afterthought: an artist
       // cannot be published with an undescribed hero image. Photographer
-      // credit is required for the same reason — crediting is contractual.
+      // credit is optional, since some shots have no credit to give.
       heroImage: z.object({
         src: image(),
         alt: z.string().min(1),
-        credit: z.string().min(1),
+        credit: optionalCredit,
       }),
+      imageFocus: optionalImageFocus,
 
       pressShots: z
         .array(
           z.object({
             src: image(),
             alt: z.string().min(1),
-            credit: z.string().min(1),
+            credit: optionalCredit,
             /** Hi-res original for press and print use. */
             hiRes: optionalAssetRef,
           }),
