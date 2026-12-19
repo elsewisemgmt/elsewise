@@ -141,23 +141,26 @@ const slideLabel = (slide: CarouselSlide) =>
   }
 
   /*
-   * Centred over the top of the plate, sitting on the top scrim so the
-   * hairlines stay legible against any photograph. The row itself is
-   * transparent to the pointer so it never blocks the card link underneath;
-   * only the controls themselves take clicks.
+   * Along the bottom of the plate, on the card's bottom scrim so the hairlines
+   * stay legible against any photograph, and inset like the slide text. The
+   * row is transparent to the pointer so it never blocks the card link
+   * underneath; only the controls themselves take clicks. The card's bottom
+   * overlay gains --featured-controls-space of padding so text clears the row.
    */
+  .featured[data-enhanced] {
+    --featured-controls-space: 2.5rem;
+  }
+
   .featured[data-enhanced] .featured__controls {
     position: absolute;
-    inset-block-start: 0;
+    inset-block-end: 0;
     inset-inline: 0;
     z-index: 4;
-    /* Three columns so the progress bar is centred on the plate itself,
-       rather than centred on the row it happens to share with Pause. */
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--space-md);
-    padding: var(--space-md);
+    padding: 0 var(--space-lg) var(--space-md);
     pointer-events: none;
   }
 
@@ -166,14 +169,9 @@ const slideLabel = (slide: CarouselSlide) =>
     pointer-events: auto;
   }
 
-  .featured__dots {
-    grid-column: 2;
-    justify-self: center;
-  }
-
-  .featured__toggle {
-    grid-column: 3;
-    justify-self: end;
+  .featured :global(.card--lead .card__reveal),
+  .featured :global(.news-card__body) {
+    padding-block-end: calc(var(--space-lg) + var(--featured-controls-space, 0rem));
   }
 
   .featured__dots {
