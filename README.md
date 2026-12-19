@@ -190,6 +190,37 @@ replaced; everything else is only filled in if it is empty.
 The schema exists and validates, but **nothing renders it yet**. Entries added
 now will be picked up when the live dates UI is built.
 
+Fields available today: artist, date, venue, city, country, ticket URL, sold
+out, festival name, plus an internal label that is not shown on the site.
+
+#### To do (planned)
+
+Display options (can be combined):
+
+- **Artist page "Upcoming shows"**, in the At a glance sidebar or under the bio.
+  One row per show: date, venue, city/country, festival tag when set, and a
+  "Tickets" button or "Sold out" label. Hidden when there are none. Most useful
+  for promoters and press.
+- **A `/live/` page** listing all upcoming shows across the roster, grouped by
+  month, with artist names linking to their pages. The nav item only appears
+  when there are upcoming dates.
+- **Optional homepage "Next shows" strip** with the next 3-5 dates.
+
+Past shows: pages are prerendered, so "upcoming" is decided at build time and a
+show can linger after it happens if nothing is rebuilt. Options:
+
+- A small client-side script that hides past dates on page load (recommended;
+  free).
+- A nightly scheduled rebuild triggered from GitHub (about 1-1.5 minutes with
+  the build cache).
+- Both.
+
+Past shows could instead move to a "Past shows" list on the artist page, as a
+track record for bookers, rather than being hidden.
+
+Open decisions: which display(s) to build, and hide past shows vs a "Past
+shows" list.
+
 ---
 
 ## Images and heavy files
@@ -373,6 +404,5 @@ Not a later pass:
 
 ## Not built yet
 
-Roster grid styling, artist page design, press kits, live dates UI, contact
-form routing, SEO and schema.org markup, Bandsintown or Notion integrations.
-There is no analytics and there are no third-party scripts.
+Press kits, live dates UI, contact form routing, schema.org markup and further
+SEO, Bandsintown or Notion integrations. There is no analytics and there are no third-party scripts.
