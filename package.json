@@ -23,7 +23,7 @@
     "@fontsource-variable/archivo": "^5.3.0",
     "@keystatic/astro": "^6.0.0",
     "@keystatic/core": "^0.6.9",
-    "astro": "^7.2.8",
+    "astro": "~7.2.8",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "sharp": "^0.35.4",
