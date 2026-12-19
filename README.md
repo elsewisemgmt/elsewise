@@ -5,8 +5,10 @@ based in Amsterdam. The site exists to make the roster legible to promoters,
 press, festivals and sync supervisors, and to publish news about the acts.
 
 - **Live (staging):** https://elsewise.cedric-c3e.workers.dev
-- **Production domain:** elsewisemgmt.com — *DNS not yet configured*
-- **CMS:** `/keystatic` — *requires the GitHub App setup below*
+- **Production domain:** elsewisemgmt.com — *not yet pointed at the Worker
+  (see [Deployment status](#deployment-status))*
+- **CMS:** `/keystatic` — live on the staging URL; saving commits to `main`
+  and deploys automatically
 
 ---
 
@@ -76,23 +78,53 @@ To deploy by hand (useful when debugging the build):
 npm run deploy
 ```
 
-### One-time setup still outstanding
+### Deployment status
 
-These need doing in dashboards and cannot be scripted from here:
+Last verified 2026-12-19.
 
-1. **Connect Workers Builds.** Cloudflare dashboard → Workers & Pages →
-   `elsewise` → Settings → Builds → connect the `elsewisemgmt/elsewise` repo.
-   Build command `npm run build`, deploy command `npx wrangler deploy`.
-2. **Set the Keystatic secrets** (see below).
-3. **Point the domain.** Add `elsewisemgmt.com` as a zone in Cloudflare, then
-   add it as a custom domain on the Worker. Until then the site is on
-   `elsewise.cedric-c3e.workers.dev`.
-4. **Enable R2, then create the bucket.** R2 is not yet enabled on the
-   account — `wrangler r2 bucket create` returns code 10042 until it is
-   switched on in the dashboard. Then create `elsewise-files` and map it to
-   `files.elsewisemgmt.com`, which is the base URL heavy assets resolve
-   against. Nothing on the site breaks meanwhile; only the hi-res and
-   production-document links 404.
+| # | Item | Status |
+| --- | --- | --- |
+| 1 | Workers Builds connected to `elsewisemgmt/elsewise` | ✅ Done — a push to `main` is live on staging within ~2 minutes |
+| 2 | Keystatic production secrets | ✅ Done — `/api/keystatic/github/login` redirects to GitHub |
+| 3 | Point `elsewisemgmt.com` at the Worker | ❌ Outstanding — see below |
+| 4 | Heavy-file hosting (R2 / `files.elsewisemgmt.com`) | ⏸ Parked — see [Images and heavy files](#images-and-heavy-files) |
+
+### Pointing the domain (outstanding)
+
+Current state: the domain is **registered at AWS** and its DNS is hosted in
+**Route 53**. Email runs on **Google Workspace** (MX `smtp.google.com`). The
+domain currently serves a different, older page, not this site.
+
+A Worker custom domain requires the zone's DNS to be on Cloudflare. Route 53
+cannot simply point at the Worker: a CNAME to the `workers.dev` hostname is
+refused by Cloudflare, the apex cannot be a CNAME, and Route 53 ALIAS records
+only target AWS resources. Cloudflare's partial (CNAME) setup would avoid
+moving DNS but needs the Business plan.
+
+The recommended route (not yet decided) is to move **DNS hosting only** to
+Cloudflare (free plan) and keep the registration, billing and renewals at
+AWS:
+
+1. Cloudflare dashboard → add `elsewisemgmt.com` as a site (Free plan). It
+   imports the existing records.
+2. Check the import against the Route 53 hosted zone. **The Google Workspace
+   records must be there before switching**: MX, SPF (TXT), DKIM
+   (`google._domainkey`) and DMARC (`_dmarc`). Missing these stops email.
+3. AWS → Route 53 → Registered domains → `elsewisemgmt.com` → Edit name
+   servers → enter the two Cloudflare nameservers.
+4. Once Cloudflare shows the zone as active, add `elsewisemgmt.com` and
+   `www.elsewisemgmt.com` as custom domains on the `elsewise` Worker.
+5. Add `https://elsewisemgmt.com/api/keystatic/github/oauth/callback` to the
+   GitHub App's callback URLs, or CMS sign-in on the real domain fails with
+   `redirect_uri not associated`.
+6. Delete the Route 53 hosted zone (~$0.50/month) once everything resolves.
+
+Moving hosting to AWS instead (Amplify, or S3 + CloudFront + Lambda) was
+considered. It would keep DNS untouched but means replacing the Cloudflare
+adapter and `wrangler.jsonc`, moving the Keystatic secrets, and paying for
+bandwidth beyond the free allowance ($0.15/GB on Amplify, against nothing on
+Workers). At current traffic both are effectively free; the deciding factor is
+the migration effort.
 
 ---
 
@@ -149,24 +181,39 @@ is ever served at full resolution. Always use `<Picture>` with `widths` and
 `sizes`.
 
 **Heavy files** — hi-res originals, tech riders, stage plots — are *not*
-committed. They live in an R2 bucket and the CMS stores a reference:
+committed and are **currently not hosted at all**. Press kits and riders are
+available **on request by email**. No content entry references a heavy file
+today, so no download links render on the site.
 
-- a bare key, e.g. `nova-halle/tech-rider.pdf`, resolved against the bucket
+The plumbing is kept for later. The schema accepts a reference per press shot
+(`hiRes`) and per artist for `techRider` and `stagePlot`, and the artist page
+renders a download link when one is set. A reference is either:
+
+- a bare key, e.g. `nova-halle/tech-rider.pdf`, resolved against the provider
 - or a full URL, which is passed through
 
-`src/lib/assets.ts` is the only place that turns a reference into a URL.
+`src/lib/assets.ts` is the only place that turns a reference into a URL. Its
+`ASSET_PROVIDER` is still `'r2'`, pointing at `files.elsewisemgmt.com`, which
+does not exist yet: **do not add heavy-file references until a provider is
+live**, or the links will 404.
 
-### Pivoting to Google Drive
+### Options when this is picked up again
 
-The foundation is laid but not built out. To switch:
-
-1. Set `ASSET_PROVIDER = 'drive'` in `src/lib/assets.ts`.
-2. Flesh out `driveDirectUrl`. Serving files through a Worker route would let
-   them stay private; the current one-liner assumes public files.
-
-No schema change and no content migration — entries already storing a full URL
-keep working, and Drive *share* links are normalised to direct-download links
-already.
+- **R2** (current default in code). Needs R2 enabled on the Cloudflare account
+  (`wrangler r2 bucket create` returns code 10042 until it is), a bucket
+  `elsewise-files`, and the custom domain `files.elsewisemgmt.com` — which
+  requires the zone on Cloudflare first. 10 GB free, no egress fees.
+- **Google Drive** (already paid for via Workspace). Set
+  `ASSET_PROVIDER = 'drive'`; Drive *share* links are already normalised to
+  direct-download links, so no schema change or content migration. Use a
+  **Shared Drive** so files survive staff changes, and check the Workspace
+  admin allows "anyone with the link" sharing. Caveats: files must be public,
+  files over ~100 MB hit Drive's virus-scan interstitial instead of
+  downloading, popular files can hit Drive's download quota, and the
+  `uc?export=download` endpoint is not an official API. Linking a per-artist
+  press-kit *folder* avoids most of this. Serving files through a Worker route
+  with a service account would fix all of it, and keep files private, at the
+  cost of real build work.
 
 ---
 
@@ -274,7 +321,7 @@ src/
   content/            artists/*.mdoc  news/*.mdoc  live-dates/*.yaml
   content.config.ts   zod schemas — the contract for all content
   layouts/            BaseLayout
-  lib/assets.ts       heavy-file URL resolution (R2 today)
+  lib/assets.ts       heavy-file URL resolution (parked; R2 default)
   pages/              routes
   scripts/reveal.ts   scroll reveal, dependency-free
   styles/global.css   design tokens and the type scale
