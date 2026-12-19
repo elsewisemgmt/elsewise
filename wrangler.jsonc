@@ -18,6 +18,9 @@
   // dashboard state. www is handled by a Cloudflare Redirect Rule, not here.
   "routes": [{ "pattern": "elsewisemgmt.com", "custom_domain": true }],
 
+  // Kept on because Wrangler turns it off when routes are set, and the Keystatic GitHub App callback still uses it; remove once sign-in works on the real domain.
+  "workers_dev": true,
+
   "observability": {
     "enabled": true
   }
