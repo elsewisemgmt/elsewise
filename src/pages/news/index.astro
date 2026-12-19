@@ -1,12 +1,9 @@
 ---
-import { getCollection } from 'astro:content';
 import { Picture } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPublishedNews } from '../../lib/news';
 
-// Drafts are visible in dev and never published.
-const posts = (await getCollection('news'))
-  .filter((post) => import.meta.env.DEV || !post.data.draft)
-  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const posts = await getPublishedNews();
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',

@@ -1,0 +1,66 @@
+# Fills in news posts from their external link ("Fill in from link" in Keystatic).
+#
+# Commits pushed with the default GITHUB_TOKEN do not trigger other workflows,
+# so the bot's commit below cannot start this workflow again (no loop). It is
+# still a normal push to main, so Cloudflare Workers Builds deploys it as usual.
+name: Unfurl news
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/content/news/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unfurl-news
+  cancel-in-progress: false
+
+jobs:
+  unfurl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Fill in news posts
+        id: unfurl
+        run: |
+          status=0
+          npm run unfurl || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push changes
+        run: |
+          if [ -z "$(git status --porcelain -- src/content/news src/assets/images/news)" ]; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- src/content/news src/assets/images/news
+          git commit -m "Fill in news post from link"
+          for attempt in 1 2 3; do
+            if git push; then
+              exit 0
+            fi
+            echo "Push rejected (attempt $attempt), rebasing and retrying."
+            git pull --rebase
+          done
+          echo "Could not push after 3 attempts." >&2
+          exit 1
+
+      - name: Fail if any post could not be filled in
+        if: steps.unfurl.outputs.status != '0'
+        run: |
+          echo "Some posts could not be filled in, see the annotations above." >&2
+          exit 1

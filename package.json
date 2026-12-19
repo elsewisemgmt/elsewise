@@ -13,7 +13,8 @@
     "preview:worker": "astro build && wrangler dev",
     "deploy": "astro build && wrangler deploy",
     "astro": "astro",
-    "check": "astro check"
+    "check": "astro check",
+    "unfurl": "node scripts/unfurl-news.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.2.5",
@@ -37,6 +38,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "typescript": "^6.0.3",
-    "wrangler": "^4.127.0"
+    "wrangler": "^4.127.0",
+    "yaml": "^2.9.1"
   }
 }

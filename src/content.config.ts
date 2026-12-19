@@ -128,18 +128,30 @@ const news = defineCollection({
     z.object({
       title: z.string(),
       date: z.coerce.date(),
-      excerpt: z.string(),
-      coverImage: z.object({
-        src: image(),
-        alt: z.string().min(1),
-        credit: optionalText,
-      }),
+      excerpt: z.preprocess(emptyToUndefined, z.string().optional()),
+      // Empty until the link autofill has run, so a missing or blank cover
+      // collapses to undefined rather than failing validation.
+      coverImage: z.preprocess(
+        (value) =>
+          value && typeof value === 'object' && 'src' in value && value.src
+            ? value
+            : undefined,
+        z
+          .object({
+            src: image(),
+            alt: z.preprocess(emptyToUndefined, z.string().optional()),
+            credit: optionalText,
+          })
+          .optional(),
+      ),
       relatedArtists: z.preprocess(
         (value) => (Array.isArray(value) ? value.filter(Boolean) : value),
         z.array(reference('artists')).default([]),
       ),
       /** Set when the piece itself lives elsewhere, e.g. a press pickup. */
       externalUrl: optionalUrl,
+      /** Set while the link autofill is pending; the automation clears it. */
+      autofill: z.boolean().default(false),
       draft: z.boolean().default(false),
     }),
   // body is the Markdoc body of the file.

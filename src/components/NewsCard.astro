@@ -1,9 +1,9 @@
 ---
 import { Picture } from 'astro:assets';
-import type { CollectionEntry } from 'astro:content';
+import type { PublishedPost } from '../lib/news';
 
 interface Props {
-  post: CollectionEntry<'news'>;
+  post: PublishedPost;
   /** Above-the-fold cards should not lazy-load. */
   eager?: boolean;
 }

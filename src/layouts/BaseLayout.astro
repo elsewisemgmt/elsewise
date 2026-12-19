@@ -5,6 +5,7 @@
 // introducing a second family.
 import '@fontsource-variable/archivo/wdth.css';
 import '../styles/global.css';
+import Logo from '../assets/brand/elsewise-logo.svg';
 
 interface Props {
   title: string;
@@ -33,7 +34,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <a class="skip-link" href="#main">Skip to content</a>
 
     <header class="site-header page">
-      <a class="wordmark" href="/">Elsewise</a>
+      <a class="wordmark" href="/" aria-label="Elsewise">
+        <Logo aria-hidden="true" focusable="false" />
+      </a>
       <nav aria-label="Primary">
         <ul>
           <li><a href="/">Roster</a></li>
@@ -61,17 +64,26 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-md);
-        align-items: baseline;
+        align-items: center;
         justify-content: space-between;
         padding-block: var(--space-md);
       }
 
       .wordmark {
-        font-size: var(--text-sm);
-        font-weight: 600;
-        letter-spacing: var(--tracking-label);
-        text-transform: uppercase;
+        display: inline-flex;
         text-decoration: none;
+      }
+
+      .wordmark :global(svg) {
+        display: block;
+        height: 5.5rem;
+        width: auto;
+      }
+
+      @media (max-width: 40rem) {
+        .wordmark :global(svg) {
+          height: 4rem;
+        }
       }
 
       nav ul {

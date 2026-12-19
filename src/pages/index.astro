@@ -4,15 +4,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import ArtistCard from '../components/ArtistCard.astro';
 import FeaturedCarousel from '../components/FeaturedCarousel.astro';
 import { composeSlides } from '../lib/carousel';
+import { getPublishedNews } from '../lib/news';
 
 const artists = (await getCollection('artists'))
   .filter((artist) => artist.data.status !== 'archived')
   .sort((a, b) => a.data.name.localeCompare(b.data.name, undefined, { sensitivity: 'base' }));
 
-// Drafts are visible in dev and never published.
-const posts = (await getCollection('news'))
-  .filter((post) => import.meta.env.DEV || !post.data.draft)
-  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const posts = await getPublishedNews();
 
 /*
  * The plate at the top of the roster mixes the latest news with the featured

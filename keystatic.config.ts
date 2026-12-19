@@ -203,8 +203,8 @@ export default config({
         }),
         excerpt: fields.text({
           label: 'Excerpt',
+          description: 'Filled in automatically from the link when left empty.',
           multiline: true,
-          validation: { isRequired: true },
         }),
         body: fields.markdoc({ label: 'Body' }),
         coverImage: fields.object(
@@ -212,9 +212,11 @@ export default config({
             src: fields.image({
               label: 'Cover image',
               ...imageDirectory('news'),
-              validation: { isRequired: true },
             }),
-            alt: altField,
+            alt: fields.text({
+              label: 'Alt text',
+              description: 'Describe the image for screen readers and search.',
+            }),
             credit: fields.text({ label: 'Photographer credit' }),
           },
           { label: 'Cover image' },
@@ -225,7 +227,14 @@ export default config({
         ),
         externalUrl: fields.url({
           label: 'External URL',
-          description: 'For press pickups that live on someone else’s site.',
+          description:
+            'For press pickups that live on someone else’s site. Can be used to fill in the post automatically (see “Fill in from link”).',
+        }),
+        autofill: fields.checkbox({
+          label: 'Fill in from link',
+          description:
+            'When ticked and a link is set, the title, date, summary, cover image and related artists are filled in from the link shortly after saving. The title and date are replaced; other fields are only filled if empty. Unticks itself when done.',
+          defaultValue: true,
         }),
         draft: fields.checkbox({ label: 'Draft', defaultValue: false }),
       },

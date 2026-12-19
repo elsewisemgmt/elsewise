@@ -1,6 +1,7 @@
 import type { CollectionEntry } from 'astro:content';
+import type { PublishedPost } from './news';
 
-type Post = CollectionEntry<'news'>;
+type Post = PublishedPost;
 type Artist = CollectionEntry<'artists'>;
 
 export type CarouselSlide =

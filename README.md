@@ -164,6 +164,31 @@ artist slug fails the build instead of rendering a dead link. Set
 only a pointer to it. `draft: true` posts are visible in `npm run dev` and are
 never published.
 
+A post is only shown on the site when it has a title, summary (`excerpt`),
+cover image and cover alt text. Anything missing any of these is hidden.
+
+#### Adding a post from a link
+
+1. Create a news post and type a short working title. It becomes the URL.
+2. Paste the link into **External URL** and keep **Fill in from link** ticked.
+3. Save.
+
+Within a couple of minutes a GitHub Action fills in the title, date, summary,
+cover image (with credit), alt text and related artists from the page's
+preview data, then unticks **Fill in from link**. The title and date are
+replaced; everything else is only filled in if it is empty.
+
+- Social links (Instagram, Facebook, TikTok, X, Threads) can't be read
+  automatically, and Bandcamp blocks automated requests with a bot check.
+  Fill those posts in by hand.
+- Spotify artist pages give a thin summary ("Artist · 67K monthly
+  listeners"); link to the release itself where possible.
+- If the link can't be read, nothing is filled in, the box is unticked and
+  GitHub emails the person who saved. Fix the link or fill the post in by
+  hand. Tick the box again and save to retry.
+- To run it locally, use `npm run unfurl` (add `-- --dry-run` to preview
+  without writing anything).
+
 ### Live dates
 
 The schema exists and validates, but **nothing renders it yet**. Entries added
