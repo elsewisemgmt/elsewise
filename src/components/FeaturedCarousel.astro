@@ -1,15 +1,25 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import type { CarouselSlide } from '../lib/carousel';
 import ArtistCard from './ArtistCard.astro';
+import NewsCard from './NewsCard.astro';
 
 interface Props {
-  artists: CollectionEntry<'artists'>[];
-  /** Milliseconds each artist holds before advancing. */
+  slides: CarouselSlide[];
+  /**
+   * Featured artists with no slot of their own. Hidden, but rendered so the
+   * script has every artist's card to rotate into the artist slots.
+   */
+  pool?: CollectionEntry<'artists'>[];
+  /** Milliseconds each slide holds before advancing. */
   interval?: number;
 }
 
-const { artists, interval = 7000 } = Astro.props;
-const isCarousel = artists.length > 1;
+const { slides, pool = [], interval = 7000 } = Astro.props;
+const isCarousel = slides.length > 1;
+
+const slideLabel = (slide: CarouselSlide) =>
+  slide.kind === 'news' ? slide.post.data.title : slide.artist.data.name;
 ---
 
 <div
@@ -20,38 +30,57 @@ const isCarousel = artists.length > 1;
   style={`--slide-duration: ${interval}ms`}
   role={isCarousel ? 'group' : undefined}
   aria-roledescription={isCarousel ? 'carousel' : undefined}
-  aria-label={isCarousel ? 'Featured artists' : undefined}
+  aria-label={isCarousel ? 'Featured news and artists' : undefined}
 >
   <div class="featured__viewport">
     {
-      artists.map((artist, index) => (
+      slides.map((slide, index) => (
         <div
           class="featured__slide"
           data-slide
+          data-slide-kind={slide.kind}
           data-active={index === 0 ? '' : undefined}
           inert={isCarousel && index !== 0}
           role={isCarousel ? 'group' : undefined}
           aria-roledescription={isCarousel ? 'slide' : undefined}
-          aria-label={isCarousel ? `${index + 1} of ${artists.length}` : undefined}
+          aria-label={isCarousel ? `${index + 1} of ${slides.length}` : undefined}
         >
-          <ArtistCard artist={artist} variant="lead" eager={index === 0} reveal={false} />
+          {slide.kind === 'news' ? (
+            <NewsCard post={slide.post} eager={index === 0} />
+          ) : (
+            <div data-artist={slide.artist.id} data-artist-name={slide.artist.data.name}>
+              <ArtistCard artist={slide.artist} variant="lead" eager={index === 0} reveal={false} />
+            </div>
+          )}
         </div>
       ))
     }
   </div>
 
   {
+    pool.length > 0 && (
+      <div hidden>
+        {pool.map((artist) => (
+          <div data-artist={artist.id} data-artist-name={artist.data.name}>
+            <ArtistCard artist={artist} variant="lead" reveal={false} />
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  {
     isCarousel && (
       <div class="featured__controls">
-        <div class="featured__dots" role="tablist" aria-label="Choose a featured artist">
-          {artists.map((artist, index) => (
+        <div class="featured__dots" role="tablist" aria-label="Choose a slide">
+          {slides.map((slide, index) => (
             <button
               type="button"
               class="featured__dot"
               data-dot
               role="tab"
               aria-selected={index === 0 ? 'true' : 'false'}
-              aria-label={artist.data.name}
+              aria-label={slideLabel(slide)}
             >
               <span class="featured__dot-fill" />
             </button>

@@ -1,0 +1,184 @@
+---
+import { Picture } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  post: CollectionEntry<'news'>;
+  /** Above-the-fold cards should not lazy-load. */
+  eager?: boolean;
+}
+
+const { post, eager = false } = Astro.props;
+const { title, date, excerpt, coverImage, externalUrl } = post.data;
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+---
+
+<!--
+  The lead plate of the featured carousel. It deliberately mirrors the lead
+  variant of ArtistCard, so a news slide and an artist slide read as one
+  family: same framing, same overlay positions, same type.
+-->
+<article class="news-card">
+  <div class="news-card__media">
+    <Picture
+      src={coverImage.src}
+      alt={coverImage.alt}
+      formats={['avif', 'webp']}
+      widths={[640, 960, 1400, 1900]}
+      sizes="(min-width: 1200px) 76rem, 94vw"
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : 'auto'}
+    />
+
+    <h3 class="news-card__title">
+      <a
+        class="news-card__link"
+        href={externalUrl ?? `/news/${post.id}/`}
+        target={externalUrl ? '_blank' : undefined}
+        rel={externalUrl ? 'noopener noreferrer' : undefined}>{title}</a
+      >
+    </h3>
+
+    <div class="news-card__body">
+      <p class="news-card__label">
+        News · <time datetime={date.toISOString()}>{dateFormat.format(date)}</time>
+      </p>
+      <p class="news-card__excerpt">{excerpt}</p>
+    </div>
+  </div>
+</article>
+
+<style>
+  .news-card {
+    margin: 0;
+  }
+
+  /* Same grid overlay as ArtistCard: every child shares one cell. */
+  .news-card__media {
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    background: var(--color-surface);
+    isolation: isolate;
+  }
+
+  @media (max-width: 40rem) {
+    .news-card__media {
+      aspect-ratio: 4 / 5;
+    }
+  }
+
+  .news-card__media > * {
+    grid-area: 1 / 1;
+  }
+
+  .news-card__media::before {
+    content: '';
+    grid-area: 1 / 1;
+    align-self: start;
+    block-size: 42%;
+    z-index: 1;
+    background: var(--scrim-top);
+    pointer-events: none;
+  }
+
+  .news-card__media :global(picture),
+  .news-card__media :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .news-card__title {
+    align-self: start;
+    justify-self: start;
+    z-index: 2;
+    margin: var(--space-md) var(--space-lg);
+    /* Leave room for the carousel's Pause control in the top-right corner. */
+    max-width: 24ch;
+    color: var(--on-scrim);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    font-stretch: var(--width-display);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  .news-card__link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* Stretched link: the whole image is clickable through the one <a>. */
+  .news-card__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .news-card__body {
+    align-self: stretch;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: var(--space-2xs);
+    padding: var(--space-lg);
+    background: var(--scrim-bottom);
+    color: var(--on-scrim);
+    /* Let clicks through to the stretched link. */
+    pointer-events: none;
+  }
+
+  .news-card__label {
+    margin: 0;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    font-stretch: var(--width-label);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--on-scrim-muted);
+  }
+
+  .news-card__excerpt {
+    margin: 0;
+    max-width: 44ch;
+    font-size: var(--text-lg);
+    line-height: 1.4;
+  }
+
+  /* The same slow scroll-driven drift as the artist lead plate. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .news-card__media :global(img) {
+        animation: news-drift linear both;
+        animation-timeline: view();
+        animation-range: entry 0% exit 100%;
+      }
+    }
+  }
+
+  @keyframes news-drift {
+    from {
+      transform: scale(1.06) translateY(-2%);
+    }
+    to {
+      transform: scale(1.06) translateY(2%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .news-card__media :global(img) {
+      transform: none !important;
+      animation: none !important;
+    }
+  }
+</style>

@@ -3,19 +3,24 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ArtistCard from '../components/ArtistCard.astro';
 import FeaturedCarousel from '../components/FeaturedCarousel.astro';
+import { composeSlides } from '../lib/carousel';
 
 const artists = (await getCollection('artists'))
   .filter((artist) => artist.data.status !== 'archived')
-  .sort((a, b) => a.data.order - b.data.order || a.data.name.localeCompare(b.data.name));
+  .sort((a, b) => a.data.name.localeCompare(b.data.name, undefined, { sensitivity: 'base' }));
+
+// Drafts are visible in dev and never published.
+const posts = (await getCollection('news'))
+  .filter((post) => import.meta.env.DEV || !post.data.draft)
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
 /*
- * `featured` drives the plate at the top of the roster: every featured artist
- * gets a turn there, cycling automatically. If nothing is marked featured the
- * first artist by order leads alone, so the page always opens on a photograph
- * rather than on a paragraph.
+ * The plate at the top of the roster mixes the latest news with the featured
+ * artists. If there is neither, the first artist A-Z leads alone, so the page
+ * always opens on a photograph rather than on a paragraph.
  */
 const featured = artists.filter((artist) => artist.data.featured);
-const lead = featured.length > 0 ? featured : artists.slice(0, 1);
+const { slides, pool } = composeSlides(posts, featured, artists[0]);
 
 /*
  * The grid below shows the whole roster, featured artists included. A promoter
@@ -35,9 +40,9 @@ const roster = artists;
   </section>
 
   {
-    lead.length > 0 && (
+    slides.length > 0 && (
       <div class="page roster__lead">
-        <FeaturedCarousel artists={lead} />
+        <FeaturedCarousel slides={slides} pool={pool} />
       </div>
     )
   }
@@ -46,7 +51,7 @@ const roster = artists;
     roster.length > 0 && (
       <section class="page roster__rest" aria-labelledby="roster-heading">
         <hr class="rule" data-reveal />
-        <h2 id="roster-heading" class="label roster__label">Roster</h2>
+        <h2 id="roster-heading" class="label roster__label">Roster (A–Z)</h2>
         <div class="roster__grid" data-reveal-group>
           {roster.map((artist) => (
             <ArtistCard artist={artist} />
