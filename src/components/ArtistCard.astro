@@ -99,7 +99,7 @@ const hasCredit = Boolean(heroImage.credit);
         )
       }
       {
-        (manager || hasCredit) && (
+        (manager || (isLead && hasCredit)) && (
           <div class="card__meta">
             {manager && (
               <p class="card__manager">
@@ -107,7 +107,7 @@ const hasCredit = Boolean(heroImage.credit);
                 <ContactLink contact={manager} />
               </p>
             )}
-            {hasCredit && <p class="card__credit">Photo: {heroImage.credit}</p>}
+            {isLead && hasCredit && <p class="card__credit">Photo: {heroImage.credit}</p>}
           </div>
         )
       }
@@ -344,10 +344,10 @@ const hasCredit = Boolean(heroImage.credit);
   }
 
   /*
-   * Narrow screens. The roster is two columns of ~160px: cards show name,
-   * genres and the (contractual) photo credit, small; tagline and manager
-   * are left to the artist page. The lead plate keeps everything but is
-   * tightened so it fits the 420px minimum height beside the carousel controls.
+   * Narrow screens. The roster is two columns of ~160px: cards show name
+   * and genres, small; tagline and manager are left to the artist page. The
+   * lead plate keeps everything but is tightened so it fits the 420px minimum
+   * height beside the carousel controls.
    */
   @media (max-width: 40rem) {
     .card:not(.card--lead) .card__head {
@@ -370,13 +370,8 @@ const hasCredit = Boolean(heroImage.credit);
     }
 
     .card:not(.card--lead) .card__tagline,
-    .card:not(.card--lead) .card__manager {
+    .card:not(.card--lead) .card__meta {
       display: none;
-    }
-
-    .card:not(.card--lead) .card__credit {
-      font-size: var(--text-xs);
-      overflow-wrap: anywhere;
     }
 
     .card--lead .card__head {
