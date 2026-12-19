@@ -14,6 +14,10 @@
     "binding": "ASSETS"
   },
 
+  // The apex is a Worker custom domain, kept here so deploys don't depend on
+  // dashboard state. www is handled by a Cloudflare Redirect Rule, not here.
+  "routes": [{ "pattern": "elsewisemgmt.com", "custom_domain": true }],
+
   "observability": {
     "enabled": true
   }

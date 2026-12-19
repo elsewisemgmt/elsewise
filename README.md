@@ -4,11 +4,10 @@ Roster and portfolio site for Elsewise, a future-forward management agency
 based in Amsterdam. The site exists to make the roster legible to promoters,
 press, festivals and sync supervisors, and to publish news about the acts.
 
-- **Live (staging):** https://elsewise.cedric-c3e.workers.dev
-- **Production domain:** elsewisemgmt.com — *not yet pointed at the Worker
-  (see [Deployment status](#deployment-status))*
-- **CMS:** `/keystatic` — live on the staging URL; saving commits to `main`
-  and deploys automatically
+- **Production:** https://elsewisemgmt.com (live)
+- **Worker address:** https://elsewise.cedric-c3e.workers.dev (secondary; still
+  serves the same Worker)
+- **CMS:** `/keystatic` — saving commits to `main` and deploys automatically
 
 ---
 
@@ -69,8 +68,8 @@ that touches the Worker — the Keystatic routes, headers, or redirects.
 
 Deploys happen automatically: **push to `main` and Cloudflare rebuilds**, which
 is what makes Keystatic's GitHub mode worth having. An editor saving a post
-commits to the repo, which triggers a build, and the change is live in a couple
-of minutes with no developer involved.
+commits to the repo, which triggers a build, and the change is live in about five
+minutes with no developer involved.
 
 To deploy by hand (useful when debugging the build):
 
@@ -84,47 +83,42 @@ Last verified 2026-12-19.
 
 | # | Item | Status |
 | --- | --- | --- |
-| 1 | Workers Builds connected to `elsewisemgmt/elsewise` | ✅ Done — a push to `main` is live on staging within ~2 minutes |
+| 1 | Workers Builds connected to `elsewisemgmt/elsewise` | ✅ Done — a push to `main` is live within ~5 minutes |
 | 2 | Keystatic production secrets | ✅ Done — `/api/keystatic/github/login` redirects to GitHub |
-| 3 | Point `elsewisemgmt.com` at the Worker | ❌ Outstanding — see below |
+| 3 | `elsewisemgmt.com` pointed at the Worker | ✅ Done — see [The domain](#the-domain) |
 | 4 | Heavy-file hosting (R2 / `files.elsewisemgmt.com`) | ⏸ Parked — see [Images and heavy files](#images-and-heavy-files) |
 
-### Pointing the domain (outstanding)
+### The domain
 
-Current state: the domain is **registered at AWS** and its DNS is hosted in
-**Route 53**. Email runs on **Google Workspace** (MX `smtp.google.com`). The
-domain currently serves a different, older page, not this site.
+`elsewisemgmt.com` is live on the Worker.
 
-A Worker custom domain requires the zone's DNS to be on Cloudflare. Route 53
-cannot simply point at the Worker: a CNAME to the `workers.dev` hostname is
-refused by Cloudflare, the apex cannot be a CNAME, and Route 53 ALIAS records
-only target AWS resources. Cloudflare's partial (CNAME) setup would avoid
-moving DNS but needs the Business plan.
+- **DNS** is hosted on Cloudflare (Free plan). A Worker custom domain requires
+  the zone to be on Cloudflare.
+- **Apex** `elsewisemgmt.com` is a Worker custom domain, declared under
+  `routes` in `wrangler.jsonc` so every deploy keeps it attached.
+- **www** `www.elsewisemgmt.com` is a proxied placeholder record with a
+  Cloudflare Redirect Rule (301 to the apex, path and query kept). It is not a
+  Worker custom domain.
+- **Email** stays on **Google Workspace** (MX `smtp.google.com`); its records
+  were carried over unchanged.
+- **Registration** is still at AWS. Only DNS hosting moved; billing and
+  renewals are unchanged.
 
-The recommended route (not yet decided) is to move **DNS hosting only** to
-Cloudflare (free plan) and keep the registration, billing and renewals at
-AWS:
+Remaining:
 
-1. Cloudflare dashboard → add `elsewisemgmt.com` as a site (Free plan). It
-   imports the existing records.
-2. Check the import against the Route 53 hosted zone. **The Google Workspace
-   records must be there before switching**: MX, SPF (TXT), DKIM
-   (`google._domainkey`) and DMARC (`_dmarc`). Missing these stops email.
-3. AWS → Route 53 → Registered domains → `elsewisemgmt.com` → Edit name
-   servers → enter the two Cloudflare nameservers.
-4. Once Cloudflare shows the zone as active, add `elsewisemgmt.com` and
-   `www.elsewisemgmt.com` as custom domains on the `elsewise` Worker.
-5. Add `https://elsewisemgmt.com/api/keystatic/github/oauth/callback` to the
-   GitHub App's callback URLs, or CMS sign-in on the real domain fails with
-   `redirect_uri not associated`.
-6. Delete the Route 53 hosted zone (~$0.50/month) once everything resolves.
+- Add `https://elsewisemgmt.com/api/keystatic/github/oauth/callback` to the
+  Keystatic GitHub App's callback URLs (alongside the `workers.dev` one), if
+  not done yet. Without it, CMS sign-in on the real domain fails with
+  `redirect_uri not associated`.
+- Delete the Route 53 hosted zone (~$0.50/month) after about a week of stable
+  operation.
+- Optionally transfer the registration to Cloudflare Registrar.
+- Optionally disable the `workers.dev` route once Keystatic sign-in works on
+  the real domain.
 
-Moving hosting to AWS instead (Amplify, or S3 + CloudFront + Lambda) was
-considered. It would keep DNS untouched but means replacing the Cloudflare
-adapter and `wrangler.jsonc`, moving the Keystatic secrets, and paying for
-bandwidth beyond the free allowance ($0.15/GB on Amplify, against nothing on
-Workers). At current traffic both are effectively free; the deciding factor is
-the migration effort.
+Rollback, while the Route 53 zone still exists: restore the four AWS
+nameservers at the registrar (AWS → Route 53 → Registered domains →
+`elsewisemgmt.com` → Edit name servers).
 
 ---
 
@@ -260,8 +254,9 @@ npm run setup:github-app     # KEYSTATIC_SETUP=1 astro dev
 
 1. Open `http://127.0.0.1:4321/keystatic` and click **Sign in with GitHub**.
 2. When it asks for your deployed project URL, give
-   `https://elsewise.cedric-c3e.workers.dev` (later, the real domain). It goes
-   into the App's callback URLs, so filling it in now saves adding it by hand.
+   `https://elsewisemgmt.com`. It goes into the App's callback URLs, so filling
+   it in now saves adding it by hand. Add the `workers.dev` URL
+   (`https://elsewise.cedric-c3e.workers.dev`) as an extra callback.
 3. Approve the App and install it on `elsewisemgmt/elsewise`.
 4. Keystatic writes `.env` itself. Check the four values landed.
 5. Stop it and go back to `npm run dev`.
@@ -275,7 +270,7 @@ Nothing above is magic; the flow just submits a manifest. To do it yourself at
 **Settings → Developer settings → GitHub Apps → New**, match these exactly:
 
 - **Callback URLs** — `http://127.0.0.1:4321/api/keystatic/github/oauth/callback`,
-  and the same path on the `workers.dev` URL and, later, `elsewisemgmt.com`
+  and the same path on `https://elsewisemgmt.com` and the `workers.dev` URL
 - **Request user authorization (OAuth) during installation** — checked
 - **Webhook → Active** — unchecked
 - **Repository permissions** — Contents: *Read and write*; Metadata:
@@ -307,7 +302,7 @@ time, so it must be set as a **build-time** variable in the Workers Builds
 settings, not as a secret.
 
 A missing callback URL is the cause of `redirect_uri not associated`: add the
-production origin to the App once the domain is live.
+production origin (`https://elsewisemgmt.com`) to the App.
 
 ---
 
