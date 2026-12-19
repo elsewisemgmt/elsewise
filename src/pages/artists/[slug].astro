@@ -52,6 +52,9 @@ const heroSizes = [
   scale('94vw - 16px'),
 ].join(', ');
 
+// Rendered at build time by src/pages/og/artists/[slug].jpg.ts, the whole photo on the site's dark background.
+const shareImage = { src: `/og/artists/${artist.id}.jpg`, width: 1200, height: 630, type: 'image/jpeg' };
+
 // A label repeated by consecutive items is shown once, on the first of them.
 const glanceSections = atAGlance.map((section) => ({
   heading: section.heading,
@@ -62,7 +65,7 @@ const glanceSections = atAGlance.map((section) => ({
 }));
 ---
 
-<BaseLayout title={name} description={tagline}>
+<BaseLayout title={name} description={tagline} image={shareImage} imageAlt={heroImage.alt}>
   <article class="artist page">
     <header class="artist__header">
       <figure class="artist__photo">

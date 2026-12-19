@@ -5,17 +5,44 @@
 // introducing a second family.
 import '@fontsource-variable/archivo/wdth.css';
 import '../styles/global.css';
+import { getImage } from 'astro:assets';
 import Logo from '../assets/brand/elsewise-logo.svg';
+
+interface ShareImage {
+  src: string;
+  width: number;
+  height: number;
+  type: string;
+}
 
 interface Props {
   title: string;
   description?: string;
+  /** A local asset (cropped to 1200x630 at build time) or a ready-made image at a site path. */
+  image?: ImageMetadata | ShareImage;
+  imageAlt?: string;
+  type?: 'website' | 'article';
+  publishedTime?: Date;
 }
 
-const { title, description } = Astro.props;
+const { title, description, image, imageAlt, type = 'website', publishedTime } = Astro.props;
 const siteName = 'Elsewise';
 const fullTitle = title === siteName ? siteName : `${title} — ${siteName}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+
+// Link previews want an absolute URL at 1.91:1.
+const cropped =
+  image && !('type' in image)
+    ? await getImage({ src: image, width: 1200, height: 630, format: 'jpg', quality: 80, fit: 'cover' })
+    : undefined;
+const shared = image && 'type' in image ? image : undefined;
+const shareImage = {
+  url: new URL(cropped?.src ?? shared?.src ?? '/og-default.png', Astro.site),
+  width: shared?.width ?? 1200,
+  height: shared?.height ?? 630,
+  type: shared?.type ?? (cropped ? 'image/jpeg' : 'image/png'),
+  alt: cropped || shared ? (imageAlt ?? title) : siteName,
+};
 // Computed at build time (pages are prerendered); each deploy refreshes the year.
 const year = new Date().getFullYear();
 ---
@@ -28,7 +55,26 @@ const year = new Date().getFullYear();
     <title>{fullTitle}</title>
     {description && <meta name="description" content={description} />}
     <link rel="canonical" href={canonical} />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:title" content={fullTitle} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content={type} />
+    <meta property="og:locale" content="en" />
+    <meta property="og:image" content={shareImage.url} />
+    <meta property="og:image:width" content={String(shareImage.width)} />
+    <meta property="og:image:height" content={String(shareImage.height)} />
+    <meta property="og:image:type" content={shareImage.type} />
+    <meta property="og:image:alt" content={shareImage.alt} />
+    {type === 'article' && publishedTime && (
+      <meta property="article:published_time" content={publishedTime.toISOString()} />
+    )}
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#faf9f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#100f0d" media="(prefers-color-scheme: dark)" />
   </head>
   <body>
     <div class="ambient" aria-hidden="true"></div>

@@ -14,7 +14,8 @@
     "deploy": "astro build && wrangler deploy",
     "astro": "astro",
     "check": "astro check",
-    "unfurl": "node scripts/unfurl-news.mjs"
+    "unfurl": "node scripts/unfurl-news.mjs",
+    "brand:assets": "node scripts/generate-brand-assets.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.11",

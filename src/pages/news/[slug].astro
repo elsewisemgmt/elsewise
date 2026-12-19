@@ -25,7 +25,14 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 });
 ---
 
-<BaseLayout title={title} description={excerpt}>
+<BaseLayout
+  title={title}
+  description={excerpt}
+  image={coverImage.src}
+  imageAlt={coverImage.alt}
+  type="article"
+  publishedTime={date}
+>
   <article class="post page">
     <header>
       <p class="label">
