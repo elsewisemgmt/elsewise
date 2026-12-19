@@ -103,18 +103,20 @@ Last verified 2026-12-19.
   were carried over unchanged.
 - **Registration** is still at AWS. Only DNS hosting moved; billing and
   renewals are unchanged.
+- **CMS sign-in** works on the real domain: the Keystatic GitHub App has the
+  `https://elsewisemgmt.com/api/keystatic/github/oauth/callback` callback URL
+  (the `workers.dev` one is kept too).
+- **HTTPS** is enforced: Cloudflare "Always Use HTTPS" is on, so `http://`
+  redirects to `https://`.
 
 Remaining:
 
-- Add `https://elsewisemgmt.com/api/keystatic/github/oauth/callback` to the
-  Keystatic GitHub App's callback URLs (alongside the `workers.dev` one), if
-  not done yet. Without it, CMS sign-in on the real domain fails with
-  `redirect_uri not associated`.
 - Delete the Route 53 hosted zone (~$0.50/month) after about a week of stable
   operation.
 - Optionally transfer the registration to Cloudflare Registrar.
-- Optionally disable the `workers.dev` route once Keystatic sign-in works on
-  the real domain.
+- Optionally disable the `workers.dev` address now that Keystatic sign-in
+  works on the real domain. This also means removing `"workers_dev": true`
+  from `wrangler.jsonc`.
 
 Rollback, while the Route 53 zone still exists: restore the four AWS
 nameservers at the registrar (AWS → Route 53 → Registered domains →
