@@ -16,6 +16,8 @@ const { title, description } = Astro.props;
 const siteName = 'Elsewise';
 const fullTitle = title === siteName ? siteName : `${title} — ${siteName}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+// Computed at build time (pages are prerendered); each deploy refreshes the year.
+const year = new Date().getFullYear();
 ---
 
 <!doctype html>
@@ -51,7 +53,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     </main>
 
     <footer class="site-footer page">
-      <p class="label">Elsewise — Management, Amsterdam</p>
+      <p class="label">
+        © {year} Elsewise. All rights reserved. · Amsterdam ·{' '}
+        <a href="mailto:info@elsewisemgmt.com">info@elsewisemgmt.com</a>
+      </p>
     </footer>
 
     <script>
@@ -112,6 +117,14 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         margin-block-start: var(--space-2xl);
         padding-block: var(--space-lg);
         border-block-start: 1px solid var(--color-rule);
+      }
+
+      .site-footer p {
+        max-width: none;
+      }
+
+      .site-footer a {
+        text-transform: none;
       }
     </style>
   </body>
