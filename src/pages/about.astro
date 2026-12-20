@@ -1,6 +1,8 @@
 ---
 import { getCollection } from 'astro:content';
+import { Picture } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import founderPortrait from '../assets/images/about/founder.jpg';
 
 const artists = (await getCollection('artists'))
   .filter((artist) => artist.data.status !== 'archived')
@@ -44,6 +46,31 @@ const artists = (await getCollection('artists'))
           Press kits, hi-res photos, tech riders and stage plots for every artist
           on the roster are available on request by email.
         </p>
+        <section class="about__founder">
+          <h2 class="label">Founder</h2>
+          <div class="about__founder-content">
+            <figure class="about__portrait">
+              <Picture
+                src={founderPortrait}
+                alt="Portrait of Cedric van de Graaff"
+                formats={['avif', 'webp']}
+                widths={[320, 480, 640, 900]}
+                sizes="(min-width: 40rem) 14rem, min(100vw, 20rem)"
+                loading="lazy"
+              />
+              <figcaption class="credit">Photo: Kos Karathanasis</figcaption>
+            </figure>
+            <p>
+              Elsewise was founded in 2023 by Cedric van de Graaff, an
+              Amsterdam-based film composer, audio engineer and producer with a
+              long history in the electronic music industry. After studying
+              Audio Engineering at SAE Institute, Cedric worked at Songololo
+              Music and wrote music for film and television. A musician first
+              and a manager second, Cedric speaks the language of the artists
+              Elsewise works with.
+            </p>
+          </div>
+        </section>
       </div>
       <aside class="about__aside" aria-label="Roster and contact">
         <section class="about__block">
@@ -95,6 +122,30 @@ const artists = (await getCollection('artists'))
     align-content: start;
   }
 
+  .about__founder h2 {
+    margin: 0 0 var(--space-sm);
+  }
+
+  .about__founder-content {
+    display: grid;
+    gap: var(--space-md);
+  }
+
+  .about__founder-content p {
+    margin: 0;
+  }
+
+  .about__portrait {
+    margin: 0;
+    max-inline-size: 20rem;
+  }
+
+  .about__portrait :global(img) {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+
   .about__block p {
     margin: 0;
   }
@@ -138,6 +189,18 @@ const artists = (await getCollection('artists'))
     color: var(--color-accent);
     text-decoration: underline;
     text-underline-offset: 0.25em;
+  }
+
+  @media (min-width: 40rem) {
+    .about__founder-content {
+      grid-template-columns: 14rem minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .about__portrait {
+      max-inline-size: none;
+    }
   }
 
   @media (min-width: 64rem) {
