@@ -68,8 +68,9 @@ that touches the Worker — the Keystatic routes, headers, or redirects.
 
 Deploys happen automatically: **push to `main` and Cloudflare rebuilds**, which
 is what makes Keystatic's GitHub mode worth having. An editor saving a post
-commits to the repo, which triggers a build, and the change is live in about five
-minutes with no developer involved.
+commits to the repo, which triggers a build, and the change is live in about 2
+minutes with the build cache (about 9 minutes when the cache is empty) with no
+developer involved. See [Build cache](#build-cache).
 
 To deploy by hand (useful when debugging the build):
 
@@ -77,13 +78,26 @@ To deploy by hand (useful when debugging the build):
 npm run deploy
 ```
 
+### Build cache
+
+Workers Builds' build cache is enabled in the Cloudflare dashboard (Worker →
+Settings → Build → Build cache). It caches dependencies and Astro's generated
+images (`node_modules/.astro`), so unchanged images are reused ("reused cache
+entry" in the build log) and only new or changed photos are encoded.
+
+- A build takes about 2 minutes with the cache and about 9 minutes when it is
+  empty (the first build, or after 7 days without one). Cloudflare purges the
+  cache after 7 days unused (max 10 GB).
+- If builds become slow again: cap AVIF widths (~1600px, WebP above), shrink
+  very large originals to ~3000px, or build in GitHub Actions.
+
 ### Deployment status
 
 Last verified 2026-12-19.
 
 | # | Item | Status |
 | --- | --- | --- |
-| 1 | Workers Builds connected to `elsewisemgmt/elsewise` | ✅ Done — a push to `main` is live within ~5 minutes |
+| 1 | Workers Builds connected to `elsewisemgmt/elsewise` | ✅ Done — a push to `main` is live in about 2 minutes (about 9 with an empty build cache) |
 | 2 | Keystatic production secrets | ✅ Done — `/api/keystatic/github/login` redirects to GitHub |
 | 3 | `elsewisemgmt.com` pointed at the Worker | ✅ Done — see [The domain](#the-domain) |
 | 4 | Heavy-file hosting (R2 / `files.elsewisemgmt.com`) | ⏸ Parked — see [Images and heavy files](#images-and-heavy-files) |
@@ -182,6 +196,9 @@ replaced; everything else is only filled in if it is empty.
 - If the link can't be read, nothing is filled in, the box is unticked and
   GitHub emails the person who saved. Fix the link or fill the post in by
   hand. Tick the box again and save to retry.
+- This causes two deploys: one when you save (the incomplete post stays
+  hidden) and one after the Action fills it in. The post appears after the
+  second.
 - To run it locally, use `npm run unfurl` (add `-- --dry-run` to preview
   without writing anything).
 
@@ -211,7 +228,7 @@ show can linger after it happens if nothing is rebuilt. Options:
 
 - A small client-side script that hides past dates on page load (recommended;
   free).
-- A nightly scheduled rebuild triggered from GitHub (about 1-1.5 minutes with
+- A nightly scheduled rebuild triggered from GitHub (about 2 minutes with
   the build cache).
 - Both.
 
@@ -266,6 +283,27 @@ live**, or the links will 404.
   press-kit *folder* avoids most of this. Serving files through a Worker route
   with a service account would fix all of it, and keep files private, at the
   cost of real build work.
+
+---
+
+## Favicon and link previews
+
+`npm run brand:assets` (`scripts/generate-brand-assets.mjs`) generates
+`public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png` and `og-default.png`
+from `src/assets/brand/elsewise-logo.svg`. Re-run it after changing the logo and
+commit the output.
+
+Link previews (WhatsApp, iMessage, Slack etc.) use Open Graph tags from
+`src/layouts/BaseLayout.astro`:
+
+- **Artist pages** use `/og/artists/<slug>.jpg`, generated at build time by
+  `src/pages/og/artists/[slug].jpg.ts`: the hero photo, fitted and uncropped, on
+  the dark brand background (1200×630).
+- **News posts** use a 1200×630 crop of their cover image.
+- **Other pages** use `og-default.png`.
+
+Messaging apps cache previews, so a changed image may take time to show for a
+link that was already shared.
 
 ---
 
@@ -356,6 +394,12 @@ node_modules/.vite` and start again.
 Expected until the GitHub App exists — the handler has no client ID or secret
 to work with. Once the four variables are set it returns a 307 redirect to
 GitHub. If it 500s *with* credentials set, check them for typos first.
+
+**Keystatic says "Expected branch to point to … Pull and try again"**
+
+Keystatic's view is out of date: something else committed to `main` since the
+page loaded, usually the news fill-in Action or a code push. Reload Keystatic
+and redo the action; nothing was lost.
 
 Astro 7 runs the dev server as a background daemon:
 
