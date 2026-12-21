@@ -162,7 +162,6 @@ export default config({
           description:
             'Where to centre the photo in its frame, as horizontal% vertical%, e.g. 50% 30%. Leave empty for the default (50% 35%).',
         }),
-
         pressShots: fields.array(
           fields.object({
             src: fields.image({
@@ -187,6 +186,11 @@ export default config({
           },
           { label: 'Logo' },
         ),
+        logoKeepColours: fields.checkbox({
+          label: 'Keep logo colours',
+          description: 'Logos are shown in white on the roster card hover unless this is ticked.',
+          defaultValue: false,
+        }),
 
         // Every artist link belongs here and nowhere else.
         links: fields.object(

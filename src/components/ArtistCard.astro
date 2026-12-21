@@ -1,5 +1,5 @@
 ---
-import { Picture } from 'astro:assets';
+import { Image, Picture } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import RevealCard from './pd/RevealCard.astro';
 
@@ -10,7 +10,7 @@ interface Props {
 }
 
 const { artist, eager = false } = Astro.props;
-const { name, tagline, genres, heroImage, pressShots, imageFocus } = artist.data;
+const { name, tagline, genres, heroImage, pressShots, imageFocus, logo, logoKeepColours } = artist.data;
 const pressShot = pressShots[0];
 const genreLine = genres.join(' · ');
 
@@ -42,9 +42,9 @@ const position = imageFocus ?? '50% 35%';
       fetchpriority={eager ? 'high' : 'auto'}
       style={`object-position: ${position}`}
     />
-    <Fragment slot="reveal">
+    <div slot="reveal" class="reveal" data-photo={pressShot ? '' : undefined}>
       {
-        pressShot ? (
+        pressShot && (
           <Picture
             src={pressShot.src}
             alt={pressShot.alt}
@@ -54,14 +54,28 @@ const position = imageFocus ?? '50% 35%';
             loading="lazy"
             style={`object-position: ${position}`}
           />
-        ) : (
-          <div class="panel">
-            <p class="t-eyebrow">{genreLine}</p>
-            <p class="t-title-reg">{tagline}</p>
-          </div>
         )
       }
-    </Fragment>
+      {!pressShot && <p class="t-eyebrow">{genreLine}</p>}
+      <div class="reveal__mark">
+        {
+          logo ? (
+            <Image
+              src={logo.src}
+              alt=""
+              width={640}
+              loading="lazy"
+              class:list={['reveal__logo', { 'reveal__logo--original': logoKeepColours }]}
+            />
+          ) : (
+            <span class="reveal__name t-title-lg" aria-hidden="true">
+              {name}
+            </span>
+          )
+        }
+      </div>
+      {!pressShot && <p class="t-title-reg">{tagline}</p>}
+    </div>
   </RevealCard>
   <p class="entry__genres t-citation">{genreLine}</p>
 </div>
@@ -74,15 +88,73 @@ const position = imageFocus ?? '50% 35%';
     hyphens: none;
   }
 
-  .panel {
+  /* The card link already carries the name, so the logo is decorative (empty alt) and the name fallback is aria-hidden. */
+  .reveal {
+    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: var(--gap);
+    width: 100%;
     height: 100%;
     padding: var(--padding-small);
     background: var(--accent);
     color: var(--on-accent);
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+
+  .reveal :global(picture) {
+    position: absolute;
+    inset: 0;
+  }
+
+  .reveal__mark {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    flex: 1;
+    min-height: 0;
+    place-items: center;
+    overflow: hidden;
+    container-type: size;
+  }
+
+  /* Over a press photo: white mark on a light radial scrim (35% at most) so the photo stays visible. */
+  .reveal[data-photo] {
+    color: #fff;
+  }
+
+  .reveal[data-photo]::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: radial-gradient(ellipse at center, rgb(0 0 0 / 0.35) 0%, rgb(0 0 0 / 0) 70%);
+  }
+
+  .reveal :global(.reveal__logo) {
+    width: auto;
+    height: auto;
+    max-width: 60cqw;
+    max-height: 40cqh;
+    object-fit: contain;
+    filter: brightness(0);
+  }
+
+  .reveal[data-photo] :global(.reveal__logo) {
+    filter: brightness(0) invert(1);
+  }
+
+  .reveal :global(.reveal__logo--original),
+  .reveal[data-photo] :global(.reveal__logo--original) {
+    filter: none;
+  }
+
+  .reveal__name {
+    max-width: 100%;
+    font-size: min(var(--fs-title-lg), 9cqw);
+    text-align: center;
     overflow-wrap: normal;
     hyphens: none;
   }

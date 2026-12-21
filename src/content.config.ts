@@ -110,6 +110,9 @@ const artists = defineCollection({
       }),
       imageFocus: optionalImageFocus,
 
+      // Shown in white on the roster card hover unless this is ticked.
+      logoKeepColours: z.boolean().default(false),
+
       pressShots: z
         .array(
           z.object({

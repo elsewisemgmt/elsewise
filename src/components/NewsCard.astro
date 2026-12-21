@@ -105,6 +105,8 @@ const sizes = [
   }
 
   .card__reveal {
+    overflow: hidden;
+    container-type: size;
     clip-path: ellipse(100% 0% at 50% 0);
     transform: scale(1.05);
     transition:
@@ -142,14 +144,40 @@ const sizes = [
     margin: 0;
   }
 
+  /* Top-aligned and line-clamped by the frame's width so the excerpt always fits. */
   .panel {
-    display: flex;
-    align-items: flex-end;
     height: 100%;
-    padding: var(--padding-small);
+    padding: var(--padding-mini);
     background: var(--accent);
     color: var(--on-accent);
     overflow: hidden;
+  }
+
+  .panel p {
+    display: -webkit-box;
+    margin: 0;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+  }
+
+  @container (min-width: 300px) {
+    .panel {
+      padding: var(--padding-small);
+    }
+
+    .panel p {
+      -webkit-line-clamp: 6;
+      line-clamp: 6;
+    }
+  }
+
+  @container (min-width: 420px) {
+    .panel p {
+      -webkit-line-clamp: 8;
+      line-clamp: 8;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
