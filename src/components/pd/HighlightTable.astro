@@ -1,0 +1,122 @@
+---
+// Props: rows ({cells: string[], href?}), columns (header labels), variant table|facts (facts = label/value pairs), label (aria-label), template (grid-template-columns, default equal), class. Rows with href are links that fill with accent on hover.
+interface Row {
+  cells: string[];
+  href?: string;
+}
+
+interface Props {
+  rows: Row[];
+  columns?: string[];
+  variant?: 'table' | 'facts';
+  label?: string;
+  template?: string;
+  class?: string;
+}
+
+const { rows, columns = [], variant = 'table', label, template, class: className } = Astro.props;
+const count = Math.max(columns.length, ...rows.map((row) => row.cells.length), 1);
+const style = `--cols: ${template ?? `repeat(${count}, minmax(0, 1fr))`}`;
+---
+
+{rows.length > 0 && (variant === 'facts' ? (
+  <dl class:list={['facts', className]} aria-label={label}>
+    {rows.map((row) => (
+      <div class="facts__row">
+        <dt class="t-eyebrow">{row.cells[0]}</dt>
+        <dd class="t-label">
+          {row.href ? <a href={row.href}>{row.cells[1]}</a> : row.cells[1]}
+        </dd>
+      </div>
+    ))}
+  </dl>
+) : (
+  <div class:list={['rows', className]} role="table" aria-label={label} style={style}>
+    {columns.length > 0 && (
+      <div class="row row--head t-eyebrow" role="row">
+        {columns.map((column) => <span role="columnheader">{column}</span>)}
+      </div>
+    )}
+    {rows.map((row) => {
+      const Tag = row.href ? 'a' : 'div';
+      return (
+        <Tag class="row t-label" role="row" href={row.href}>
+          {row.cells.map((cell) => <span role="cell">{cell}</span>)}
+        </Tag>
+      );
+    })}
+  </div>
+))}
+
+<style>
+  .rows {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: var(--cols);
+    column-gap: var(--gap);
+    align-items: center;
+    padding: calc(var(--gap) * 0.5) var(--padding-container);
+    border-top: 1px solid var(--line);
+    color: inherit;
+    text-decoration: none;
+    transition:
+      background-color var(--duration-default) var(--ease-default),
+      color var(--duration-default) var(--ease-default);
+  }
+
+  .row--head {
+    border-top: none;
+    color: var(--ink-muted);
+  }
+
+  a.row:hover,
+  a.row:focus-visible {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .row > :last-child {
+    text-align: right;
+  }
+
+  .facts__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    column-gap: var(--gap);
+    align-items: baseline;
+    padding: var(--gap) 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .facts__row dt {
+    color: var(--ink-muted);
+  }
+
+  .facts a {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (max-width: 767px) {
+    .row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: calc(var(--gap) * 0.25);
+    }
+
+    .row--head {
+      display: none;
+    }
+
+    .row > :nth-child(even) {
+      text-align: right;
+    }
+
+    .row > :nth-child(odd):last-child {
+      text-align: left;
+    }
+  }
+</style>

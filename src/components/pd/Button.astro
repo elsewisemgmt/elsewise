@@ -1,0 +1,145 @@
+---
+// Props: label, href (renders <a>, else <button>), variant primary|tertiary|icon, size default|nav|footer, icon (arrow, default true), type, class; other attributes pass through. Slot "icon" replaces the arrow.
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends Omit<HTMLAttributes<'a'>, 'type'> {
+  label: string;
+  href?: string;
+  variant?: 'primary' | 'tertiary' | 'icon';
+  size?: 'default' | 'nav' | 'footer';
+  icon?: boolean;
+  type?: 'button' | 'submit' | 'reset';
+  class?: string;
+}
+
+const {
+  label,
+  href,
+  variant = 'primary',
+  size = 'default',
+  icon = true,
+  type = 'button',
+  class: className,
+  ...rest
+} = Astro.props;
+
+const typeClass = size === 'nav' ? 't-button-nav' : size === 'footer' ? 't-button-footer' : 't-button';
+const chars = Array.from(label);
+const Tag = href ? 'a' : 'button';
+---
+
+<Tag
+  href={href}
+  type={href ? undefined : type}
+  class:list={['btn', typeClass, className]}
+  data-variant={variant}
+  data-size={size}
+  {...rest}
+>
+  {(variant === 'icon' || icon) && (
+    <span class="btn__icon" aria-hidden="true">
+      <slot name="icon">
+        <svg viewBox="0 0 12 12" fill="none"><path d="M2 10 10 2M4 2h6v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" /></svg>
+      </slot>
+    </span>
+  )}
+  <span class="visually-hidden">{label}</span>
+  {variant !== 'icon' && (
+    <span class="btn__label" aria-hidden="true">
+      {chars.map((char, i) => <span class="btn__char" style={`--i: ${i}`}>{char === ' ' ? '\u00a0' : char}</span>)}
+    </span>
+  )}
+</Tag>
+
+<style>
+  .btn {
+    --roll: 1em;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--gap) * 0.5);
+    height: var(--control-height);
+    padding: 0 var(--padding-mini);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-btn);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-family: var(--font-sans);
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-default) var(--ease-default),
+      color var(--duration-default) var(--ease-default),
+      border-color var(--duration-default) var(--ease-default);
+  }
+
+  .btn[data-size='nav'] {
+    height: var(--control-height-nav);
+  }
+
+  .btn[data-size='footer'] {
+    height: auto;
+    padding: var(--padding-mini) var(--padding-small);
+  }
+
+  .btn[data-variant='tertiary'] {
+    height: var(--control-height-sm);
+    border-color: var(--line-strong);
+    border-radius: var(--radius-btn-sm);
+    background: transparent;
+    color: inherit;
+  }
+
+  .btn[data-variant='tertiary']:hover,
+  .btn[data-variant='tertiary']:focus-visible {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .btn[data-variant='icon'] {
+    width: var(--control-height-nav);
+    height: var(--control-height-nav);
+    padding: 0;
+    border-radius: var(--radius-toggle);
+  }
+
+  .btn__label {
+    display: inline-flex;
+    height: 1em;
+    overflow: clip;
+    line-height: 1;
+    white-space: pre;
+  }
+
+  .btn__char {
+    display: inline-block;
+    text-shadow: 0 var(--roll) currentColor;
+    transition: transform var(--duration-default) var(--ease-default);
+    transition-delay: calc(var(--i, 0) * var(--stagger-char));
+  }
+
+  .btn:hover .btn__char,
+  .btn:focus-visible .btn__char {
+    transform: translateY(calc(-1 * var(--roll)));
+  }
+
+  .btn__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
+  .btn__icon :global(svg) {
+    width: 0.78125rem;
+    height: 0.78125rem;
+    transition: transform var(--duration-default) var(--ease-default);
+  }
+
+  .btn:hover .btn__icon :global(svg) {
+    transform: rotate(-45deg);
+  }
+</style>

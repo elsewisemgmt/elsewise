@@ -1,0 +1,13 @@
+---
+// Props: text. Renders a string with *asterisk* words as serif accent spans (no wrapper element).
+import { splitAccent } from '../../lib/accent';
+
+interface Props {
+  text: string;
+}
+
+const { text } = Astro.props;
+const segments = splitAccent(text);
+---
+
+{segments.map((segment) => (segment.accent ? <span class="accent">{segment.text}</span> : segment.text))}

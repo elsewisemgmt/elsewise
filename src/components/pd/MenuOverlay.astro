@@ -1,0 +1,139 @@
+---
+// Props: links ({label, href, current}), socials ({label, href}[], optional), footnote (optional). Full-screen wipe-down menu (#site-menu); starts inert, opened by scripts/menu.ts.
+import AccentText from './AccentText.astro';
+
+interface Props {
+  links: { label: string; href: string; current?: boolean }[];
+  socials?: { label: string; href: string }[];
+  footnote?: string;
+}
+
+const { links, socials = [], footnote } = Astro.props;
+---
+
+<nav id="site-menu" class="menu" aria-label="Main" data-menu inert>
+  <ul class="menu__list">
+    {links.map((link, i) => (
+      <li class="menu__item">
+        <a
+          class="menu__link t-title-lg"
+          href={link.href}
+          style={`--i: ${i}`}
+          aria-current={link.current ? 'page' : undefined}
+        >
+          <span class="menu__current" aria-hidden="true"></span>
+          <AccentText text={link.label} />
+        </a>
+      </li>
+    ))}
+  </ul>
+  {(footnote || socials.length > 0) && (
+    <div class="menu__foot t-label">
+      {footnote ? <span class="t-eyebrow">{footnote}</span> : <span />}
+      {socials.length > 0 && (
+        <ul class="menu__socials">
+          {socials.map((social) => (
+            <li><a href={social.href}>{social.label}</a></li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )}
+</nav>
+
+<style>
+  .menu {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--padding-med);
+    padding: calc(var(--control-height-nav) + var(--gap) * 3) var(--padding-container) var(--padding-small);
+    overflow-y: auto;
+    background: var(--surface-raised);
+    color: var(--ink);
+    clip-path: inset(0 0 100% 0);
+    transition: clip-path var(--duration-default) var(--ease-default);
+  }
+
+  .menu[data-open='true'] {
+    clip-path: inset(0 0 0 0);
+  }
+
+  .menu__list {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--gap) * 0.3);
+  }
+
+  .menu__item {
+    overflow: clip;
+  }
+
+  .menu__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--gap);
+    padding-block: 0.1em;
+    color: inherit;
+    text-decoration: none;
+    transform: translateY(110%);
+    transition:
+      transform var(--duration-default) var(--ease-default),
+      color var(--duration-default) var(--ease-default);
+    transition-delay: calc(var(--i, 0) * var(--stagger-line));
+  }
+
+  .menu[data-open='true'] .menu__link {
+    transform: translateY(0);
+  }
+
+  .menu__link:hover,
+  .menu__link:focus-visible {
+    color: var(--accent-text);
+  }
+
+  .menu__current {
+    width: 0.6em;
+    height: 0.6em;
+    border-radius: 50%;
+    background: var(--accent);
+    visibility: hidden;
+  }
+
+  .menu__link[aria-current='page'] .menu__current {
+    visibility: visible;
+  }
+
+  .menu__foot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--gap);
+    color: var(--ink-muted);
+  }
+
+  .menu__socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--gap) * 1.5);
+  }
+
+  .menu__socials a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .menu__socials a:hover,
+  .menu__socials a:focus-visible {
+    color: var(--ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .menu__link {
+      transform: none;
+    }
+  }
+</style>

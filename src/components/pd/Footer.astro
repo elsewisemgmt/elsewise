@@ -1,0 +1,175 @@
+---
+// Props: email, location (optional), legal (copyright text), socials ({label, href}[], optional). Paddock footer panel in the scheme's default palette; lists artists A-Z from the roster.
+import { getCollection } from 'astro:content';
+import Button from './Button.astro';
+
+interface Props {
+  email: string;
+  legal: string;
+  location?: string;
+  socials?: { label: string; href: string }[];
+}
+
+const { email, legal, location, socials = [] } = Astro.props;
+
+const MAX_ARTISTS = 6;
+const artists = (await getCollection('artists'))
+  .filter((artist) => artist.data.status !== 'archived')
+  .sort((a, b) => a.data.name.localeCompare(b.data.name, undefined, { sensitivity: 'base' }));
+const rosterLinks = artists.slice(0, MAX_ARTISTS).map((artist) => ({ label: artist.data.name, href: `/artists/${artist.id}/` }));
+if (artists.length > MAX_ARTISTS) rosterLinks.push({ label: 'All artists', href: '/#roster' });
+
+const columns = [
+  { title: 'Roster', links: rosterLinks },
+  {
+    title: 'Elsewise',
+    links: [
+      { label: 'News', href: '/news/' },
+      { label: 'About', href: '/about/' },
+      { label: 'Contact', href: '/about#contact' },
+    ],
+  },
+  { title: 'Follow', links: socials },
+].filter((column) => column.links.length > 0);
+---
+
+<footer class="footer" data-theme="default">
+  <div class="footer__panel">
+    <div class="footer__glow" aria-hidden="true"></div>
+    <p class="footer__statement t-title-lg">
+      <a href={`mailto:${email}`}>{email}</a>
+    </p>
+    <div class="footer__cta">
+      <Button href={`mailto:${email}`} label="Email us" size="footer" />
+    </div>
+    <div class="footer__cols">
+      {columns.map((column, i) => (
+        <nav class="footer__col t-body" aria-labelledby={`footer-col-${i}`}>
+          <h2 id={`footer-col-${i}`} class="t-eyebrow">{column.title}</h2>
+          <ul>
+            {column.links.map((link) => (
+              <li><a href={link.href}>{link.label}</a></li>
+            ))}
+          </ul>
+        </nav>
+      ))}
+    </div>
+  </div>
+  <div class="footer__legal t-citation">
+    <span>{legal}</span>
+    {location && <span>{location}</span>}
+  </div>
+</footer>
+
+<style>
+  .footer {
+    position: relative;
+    padding-top: var(--padding-large);
+    background: var(--surface-deep);
+    color: var(--ink);
+    overflow: clip;
+  }
+
+  :global([data-scheme='concrete']) .footer {
+    --surface: #262624;
+    --ink: #f0eee8;
+    --ink-muted: #b0ada5;
+    --accent-text: #8f9cff;
+    --focus: #f0eee8;
+  }
+
+  .footer__panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--padding-large);
+    padding: var(--padding-xlarge) var(--padding-container) calc(var(--padding-xlarge) * 1.5);
+    border-radius: var(--radius-large) var(--radius-large) 0 0;
+    background: var(--surface);
+    overflow: clip;
+  }
+
+  .footer__glow {
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(var(--padding-xlarge) * 1.5);
+    background-image: radial-gradient(ellipse 70% 100% at 50% 100%, var(--accent), transparent 100%);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .footer__statement {
+    position: relative;
+    max-width: 48rem;
+    margin-inline: auto;
+    font-size: clamp(1.375rem, 0.4rem + 5vw, 4.5rem);
+    text-align: center;
+    text-transform: none;
+    overflow-wrap: anywhere;
+  }
+
+  .footer__statement a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .footer__statement a:hover,
+  .footer__statement a:focus-visible {
+    color: var(--accent-text);
+  }
+
+  .footer__cta {
+    position: relative;
+    display: flex;
+    justify-content: center;
+  }
+
+  .footer__cols {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    gap: var(--padding-med) var(--gap);
+  }
+
+  .footer__col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--gap) * 0.5);
+    text-align: center;
+  }
+
+  .footer__col h2 {
+    color: var(--ink-muted);
+  }
+
+  .footer__col ul {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--gap) * 0.2);
+  }
+
+  .footer__col a {
+    color: inherit;
+    text-decoration: none;
+    transition: color var(--duration-default) var(--ease-default);
+  }
+
+  .footer__col a:hover,
+  .footer__col a:focus-visible {
+    color: var(--accent-text);
+  }
+
+  .footer__legal {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--gap);
+    padding: calc(var(--gap) * 0.75) var(--padding-container);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+</style>

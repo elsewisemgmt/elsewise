@@ -1,0 +1,56 @@
+---
+// Props: text or lines (strings, *accent* words), size impact-lg|impact-reg|impact-sm|title-lg, as (h1-h6, p), align start|center, reveal (line rise on scroll, default true), class.
+import AccentText from './AccentText.astro';
+
+interface Props {
+  text?: string;
+  lines?: string[];
+  size?: 'impact-lg' | 'impact-reg' | 'impact-sm' | 'title-lg';
+  'as'?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p';
+  align?: 'start' | 'center';
+  reveal?: boolean;
+  class?: string;
+}
+
+const { text, lines, size = 'impact-lg', align = 'start', reveal = true, class: className } = Astro.props;
+const Tag = Astro.props.as ?? 'h2';
+const rows = lines ?? (text ? [text] : []);
+---
+
+<Tag class:list={['impact', `t-${size}`, className]} data-align={align} data-line-reveal={reveal ? '' : undefined}>
+  {rows.map((row, i) => (
+    <span class="impact__line">
+      <span class="impact__inner" style={`--i: ${i}`}><AccentText text={row} /></span>
+    </span>
+  ))}
+</Tag>
+
+<style>
+  .impact {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .impact[data-align='center'] {
+    align-items: center;
+    text-align: center;
+  }
+
+  .impact__line {
+    display: block;
+    clip-path: inset(-10% -2% 4% -2%);
+  }
+
+  .impact__inner {
+    display: block;
+  }
+
+  :global(.reveal-ready) .impact[data-line-reveal]:not([data-in]) .impact__inner {
+    transform: translateY(105%);
+  }
+
+  :global(.reveal-ready) .impact[data-line-reveal] .impact__inner {
+    transition: transform var(--duration-default) var(--ease-default);
+    transition-delay: calc(var(--i, 0) * var(--stagger-line));
+  }
+</style>

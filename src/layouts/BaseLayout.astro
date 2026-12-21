@@ -1,12 +1,11 @@
 ---
-// The wdth file carries both axes — font-weight 100–900 and font-stretch
-// 62–125% — for the same number of requests as the weight-only file. The
-// width axis is what makes "Archivo + Archivo Expanded" possible without
-// introducing a second family.
-import '@fontsource-variable/archivo/wdth.css';
 import '../styles/global.css';
 import { getImage } from 'astro:assets';
-import Logo from '../assets/brand/elsewise-logo.svg';
+import NavBar from '../components/pd/NavBar.astro';
+import MenuOverlay from '../components/pd/MenuOverlay.astro';
+import Footer from '../components/pd/Footer.astro';
+import SchemeSwitcher from '../components/pd/SchemeSwitcher.astro';
+import { schemes, SCHEME_STORAGE_KEY } from '../lib/schemes';
 import { getSiteSettings } from '../lib/site';
 
 interface ShareImage {
@@ -47,10 +46,19 @@ const shareImage = {
 // Computed at build time (pages are prerendered); each deploy refreshes the year.
 const year = new Date().getFullYear();
 const { contactEmail, footerText, footerLocation } = await getSiteSettings();
+
+const path = Astro.url.pathname;
+const menuLinks = [
+  { label: 'Roster', href: '/#roster', current: path === '/' || path.startsWith('/artists/') },
+  { label: 'News', href: '/news/', current: path.startsWith('/news') },
+  { label: 'About', href: '/about/', current: path.startsWith('/about') },
+  { label: 'Contact', href: '/about#contact', current: false },
+];
+const schemeIds = schemes.map((scheme) => scheme.id);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-scheme="paddock">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -75,112 +83,39 @@ const { contactEmail, footerText, footerLocation } = await getSiteSettings();
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#faf9f7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#100f0d" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#282c20" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&family=Instrument+Serif:ital@0;1&display=swap"
+    />
+    <script is:inline define:vars={{ schemeIds, storageKey: SCHEME_STORAGE_KEY }}>
+      const root = document.documentElement;
+      try {
+        const saved = localStorage.getItem(storageKey);
+        if (schemeIds.includes(saved)) root.dataset.scheme = saved;
+      } catch {}
+      root.classList.add('js');
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) root.classList.add('reveal-ready');
+    </script>
   </head>
   <body>
-    <div class="ambient" aria-hidden="true"></div>
-
     <a class="skip-link" href="#main">Skip to content</a>
 
-    <header class="site-header page">
-      <a class="wordmark" href="/" aria-label="Elsewise">
-        <Logo aria-hidden="true" focusable="false" />
-      </a>
-      <nav aria-label="Primary">
-        <ul>
-          <li><a href="/">Roster</a></li>
-          <li><a href="/news/">News</a></li>
-          <li><a href="/about/">About</a></li>
-        </ul>
-      </nav>
-    </header>
+    <NavBar />
+    <MenuOverlay links={menuLinks} footnote={footerLocation} />
 
     <main id="main">
       <slot />
     </main>
 
-    <footer class="site-footer page">
-      <p class="label">
-        © {year} {footerText} · {footerLocation} ·{' '}
-        <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
-      </p>
-    </footer>
+    <Footer email={contactEmail} legal={`© ${year} ${footerText}`} location={footerLocation} />
+    <SchemeSwitcher />
 
     <script>
-      import '../scripts/reveal';
-      import '../scripts/carousel';
+      import '../scripts/menu';
+      import '../scripts/reveal-lines';
     </script>
-
-    <style>
-      .site-header {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-md);
-        align-items: center;
-        justify-content: space-between;
-        padding-block: var(--space-md);
-      }
-
-      .wordmark {
-        display: inline-flex;
-        text-decoration: none;
-      }
-
-      .wordmark :global(svg) {
-        display: block;
-        height: 5.5rem;
-        width: auto;
-      }
-
-      @media (max-width: 40rem) {
-        .wordmark :global(svg) {
-          height: 4rem;
-        }
-      }
-
-      nav ul {
-        display: flex;
-        gap: var(--space-md);
-        margin: 0;
-        padding: 0;
-        list-style: none;
-      }
-
-      nav a {
-        display: inline-flex;
-        align-items: center;
-        min-block-size: 2.75rem;
-        padding-inline: var(--space-xs);
-        font-size: 0.875rem;
-        font-weight: 500;
-        letter-spacing: var(--tracking-label);
-        text-transform: uppercase;
-        text-decoration: none;
-        color: var(--color-ink-muted);
-        transition: color var(--duration-fast) var(--ease);
-      }
-
-      nav a:hover {
-        color: var(--color-ink);
-      }
-
-      .site-footer {
-        margin-block-start: var(--space-2xl);
-        padding-block: var(--space-lg);
-        border-block-start: 1px solid var(--color-rule);
-      }
-
-      .site-footer p {
-        max-width: none;
-        font-size: var(--text-sm);
-      }
-
-      .site-footer a {
-        display: inline-block;
-        padding-block: var(--space-xs);
-        text-transform: none;
-      }
-    </style>
   </body>
 </html>

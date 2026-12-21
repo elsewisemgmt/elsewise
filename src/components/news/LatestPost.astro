@@ -1,0 +1,106 @@
+---
+// Props: post (a published news entry), artistNames (related artist names). The newest post as one large tile; links like the list rows do.
+import { Picture } from 'astro:assets';
+import type { PublishedPost } from '../../lib/news';
+import Eyebrow from '../pd/Eyebrow.astro';
+import { formatDate, sourceHost } from './format';
+
+interface Props {
+  post: PublishedPost;
+  artistNames?: string[];
+}
+
+const { post, artistNames = [] } = Astro.props;
+const { title, date, excerpt, coverImage, externalUrl, draft } = post.data;
+const href = externalUrl ?? `/news/${post.id}/`;
+---
+
+<a href={href} class="latest">
+  <div class="latest__frame">
+    <Picture
+      src={coverImage.src}
+      alt={coverImage.alt}
+      formats={['avif', 'webp']}
+      widths={[640, 960, 1280, 1920, 2560]}
+      sizes="(min-width: 110rem) 1760px, calc(100vw - 2 * var(--padding-container))"
+      loading="eager"
+      fetchpriority="high"
+    />
+  </div>
+  <div class="latest__meta">
+    <Eyebrow>
+      <time datetime={date.toISOString()}>{formatDate(date)}</time>
+      <span aria-hidden="true">/</span>
+      <span>{sourceHost(externalUrl)}</span>
+      {draft && <span>/ Draft</span>}
+    </Eyebrow>
+    <h2 class="t-title-reg">{title}</h2>
+    <p class="t-body">{excerpt}</p>
+    {artistNames.length > 0 && <p class="t-label latest__artists">{artistNames.join(', ')}</p>}
+  </div>
+</a>
+
+<style>
+  .latest {
+    display: block;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .latest__frame {
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-med);
+    background: var(--surface-raised);
+    overflow: clip;
+  }
+
+  .latest__frame :global(picture),
+  .latest__frame :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .latest__frame :global(img) {
+    transition: transform var(--duration-default) var(--ease-default);
+  }
+
+  .latest:hover .latest__frame :global(img),
+  .latest:focus-visible .latest__frame :global(img) {
+    transform: scale(1.1);
+  }
+
+  .latest__meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(var(--gap) * 0.6);
+    max-width: 65ch;
+    margin-top: var(--gap);
+  }
+
+  .latest__meta :global(.eyebrow) {
+    flex-wrap: wrap;
+  }
+
+  .latest__meta h2 {
+    overflow-wrap: break-word;
+    hyphens: manual;
+  }
+
+  .latest__meta p {
+    margin: 0;
+  }
+
+  .latest__artists {
+    color: var(--accent-text);
+  }
+
+  .latest:hover h2,
+  .latest:focus-visible h2 {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.15em;
+  }
+</style>

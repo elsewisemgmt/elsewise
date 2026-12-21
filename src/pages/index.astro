@@ -2,127 +2,145 @@
 import { getCollection, getEntry } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ArtistCard from '../components/ArtistCard.astro';
-import FeaturedCarousel from '../components/FeaturedCarousel.astro';
-import { composeSlides } from '../lib/carousel';
+import NewsCard from '../components/NewsCard.astro';
+import Button from '../components/pd/Button.astro';
+import Callout from '../components/pd/Callout.astro';
+import Eyebrow from '../components/pd/Eyebrow.astro';
+import ImpactHeading from '../components/pd/ImpactHeading.astro';
+import Marquee from '../components/pd/Marquee.astro';
+import Section from '../components/pd/Section.astro';
 import { getPublishedNews } from '../lib/news';
-import { getSeo } from '../lib/site';
+import { getSeo, getSiteSettings } from '../lib/site';
 
 const artists = (await getCollection('artists'))
   .filter((artist) => artist.data.status !== 'archived')
   .sort((a, b) => a.data.name.localeCompare(b.data.name, undefined, { sensitivity: 'base' }));
 
-const posts = await getPublishedNews();
+const latestNews = (await getPublishedNews()).slice(0, 3);
 
 const home = (await getEntry('pageHome', 'home'))?.data;
 if (!home) throw new Error('Missing src/content/pages/home.yaml');
+const about = (await getEntry('pageAbout', 'about'))?.data;
+if (!about) throw new Error('Missing src/content/pages/about.mdoc');
 const seo = await getSeo();
+const { contactEmail, footerLocation } = await getSiteSettings();
 
 /*
- * The plate at the top of the roster mixes the latest news with the featured
- * artists. If there is neither, the first artist A-Z leads alone, so the page
- * always opens on a photograph rather than on a paragraph.
+ * The featured artists sit under the hero in the same columns as the roster,
+ * so nobody is shown larger than anybody else. The roster below still lists
+ * everyone, featured artists included.
  */
-const featured = artists.filter((artist) => artist.data.featured);
-const { slides, pool } = composeSlides(posts, featured, artists[0]);
-
-/*
- * The grid below shows the whole roster, featured artists included. A promoter
- * checking who is on the books should be able to see everyone at once rather
- * than waiting for the plate to cycle round.
- */
-const roster = artists;
+const featured = artists.filter((artist) => artist.data.featured).slice(0, 3);
 ---
 
 <BaseLayout title="Elsewise" description={seo.home}>
-  <section class="masthead page">
-    <p class="label masthead__eyebrow">{home.eyebrow}</p>
-    <h1 class="masthead__title">{home.headline}</h1>
+  <section class="section hero" data-tone="surface">
+    <div class="section__inner hero__inner">
+      <Eyebrow large>{home.eyebrow}</Eyebrow>
+      <ImpactHeading as="h1" size="impact-lg" text={home.headline} class="hero__title" />
+      <Button href="#roster" label="See the roster" />
+    </div>
   </section>
 
   {
-    slides.length > 0 && (
-      <div class="page roster__lead">
-        <FeaturedCarousel slides={slides} pool={pool} />
-      </div>
-    )
-  }
-
-  {
-    roster.length > 0 && (
-      <section class="page roster__rest" aria-labelledby="roster-heading">
-        <hr class="rule" data-reveal />
-        <h2 id="roster-heading" class="label roster__label">{home.rosterHeading}</h2>
-        <div class="roster__grid" data-reveal-group>
-          {roster.map((artist) => (
-            <ArtistCard artist={artist} />
+    featured.length > 0 && (
+      <section class="section featured" data-tone="surface" aria-label="Featured artists">
+        <div class="section__inner grid grid--roster">
+          {featured.map((artist, index) => (
+            <ArtistCard artist={artist} eager={index === 0} />
           ))}
         </div>
       </section>
     )
   }
+
+  {
+    artists.length > 0 && (
+      <div class="marquee-band">
+        <Marquee items={artists.map((artist) => artist.data.name)} />
+      </div>
+    )
+  }
+
+  {
+    artists.length > 0 && (
+      <Section id="roster" title={home.rosterHeading}>
+        <div class="grid grid--roster">
+          {artists.map((artist) => (
+            <ArtistCard artist={artist} />
+          ))}
+        </div>
+      </Section>
+    )
+  }
+
+  {
+    latestNews.length > 0 && (
+      <Section id="news" tone="deep" title="News">
+        <div class="grid grid--roster">
+          {latestNews.map((post) => (
+            <NewsCard post={post} />
+          ))}
+        </div>
+        <div class="section-action">
+          <Button href="/news/" label="All news" variant="tertiary" />
+        </div>
+      </Section>
+    )
+  }
+
+  <Section id="about" theme="alt" title="About">
+    <p class="t-body-lg about__intro">{about.intro}</p>
+    <div class="section-action">
+      <Button href="/about/" label="More about us" variant="tertiary" />
+    </div>
+  </Section>
+
+  <Section id="contact" tone="raised" as="section" title="Contact">
+    <Callout
+      as="h3"
+      title={about.contactLabel}
+      body={`${contactEmail} · ${footerLocation}`}
+      action={{ label: 'Email us', href: `mailto:${contactEmail}` }}
+    />
+  </Section>
 </BaseLayout>
 
 <style>
-  .masthead {
-    padding-block: var(--space-lg) var(--space-md);
+  .hero {
+    display: flex;
+    align-items: flex-end;
+    min-height: calc(100svh - 5rem);
   }
 
-  /*
-   * A masthead, not a hero headline. It stays type-led but yields the first
-   * screen to the lead photograph — the page is meant to read as a photo book,
-   * and a photo book opens on a plate rather than on a statement.
-   */
-  .masthead__title {
-    font-size: var(--text-2xl);
-    max-width: 20ch;
-    margin-block-start: var(--space-xs);
+  .hero__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(var(--gap) * 1.5);
   }
 
-  /*
-   * A short opening sequence on load: the eyebrow, then the line. Runs once,
-   * ends visible, and is pure CSS so it never depends on JS having loaded.
-   */
-  @media (prefers-reduced-motion: no-preference) {
-    .masthead__eyebrow,
-    .masthead__title {
-      animation: masthead-rise 760ms var(--ease) both;
-    }
-
-    .masthead__title {
-      animation-delay: 110ms;
-    }
+  .hero :global(.hero__title) {
+    max-width: 100%;
+    overflow-wrap: normal;
+    hyphens: none;
   }
 
-  @keyframes masthead-rise {
-    from {
-      opacity: 0;
-      transform: translateY(var(--reveal-shift));
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
+  .featured {
+    padding-top: 0;
   }
 
-  .roster__rest {
-    margin-block-start: var(--space-xl);
+  .marquee-band {
+    padding-block: var(--padding-small);
+    background: var(--surface);
+    color: var(--ink);
   }
 
-  .roster__label {
-    margin-block-start: var(--space-md);
+  .section-action {
+    margin-top: var(--padding-med);
   }
 
-  .roster__grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(13.75rem, 100%), 1fr));
-    gap: var(--space-xl) var(--space-md);
-    margin-block-start: var(--space-lg);
-  }
-
-  @media (max-width: 40rem) {
-    .roster__grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-md) var(--space-sm);
-    }
+  .about__intro {
+    max-width: 65ch;
   }
 </style>

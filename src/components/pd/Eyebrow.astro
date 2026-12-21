@@ -1,0 +1,40 @@
+---
+// Props: large (eyebrow-lg style), live (signal dot, pair with a word), rule (leading hairline), class. Slot: the label.
+interface Props {
+  large?: boolean;
+  live?: boolean;
+  rule?: boolean;
+  class?: string;
+}
+
+const { large = false, live = false, rule = false, class: className } = Astro.props;
+---
+
+<div class:list={['eyebrow', large ? 't-eyebrow-lg' : 't-eyebrow', className]}>
+  {live && <span class="eyebrow__dot" aria-hidden="true" />}
+  {rule && <span class="eyebrow__rule" aria-hidden="true" />}
+  <slot />
+</div>
+
+<style>
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--gap) * 0.4);
+    color: var(--ink-muted);
+  }
+
+  .eyebrow__dot {
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 50%;
+    background: var(--signal);
+  }
+
+  .eyebrow__rule {
+    display: inline-block;
+    width: 2.5rem;
+    height: 1px;
+    background: currentColor;
+  }
+</style>

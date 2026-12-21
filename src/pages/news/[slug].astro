@@ -3,6 +3,11 @@ import { getEntry, render } from 'astro:content';
 import { Picture } from 'astro:assets';
 import type { GetStaticPaths } from 'astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDate } from '../../components/news/format';
+import Button from '../../components/pd/Button.astro';
+import Eyebrow from '../../components/pd/Eyebrow.astro';
+import ImpactHeading from '../../components/pd/ImpactHeading.astro';
+import Section from '../../components/pd/Section.astro';
 import { getPublishedNews } from '../../lib/news';
 
 export const getStaticPaths = (async () => {
@@ -17,12 +22,6 @@ const { Content } = await render(post);
 // References are resolved at build time, so a bad artist slug fails the build
 // rather than rendering a dead link.
 const artists = await Promise.all(relatedArtists.map((ref) => getEntry(ref)));
-
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-});
 ---
 
 <BaseLayout
@@ -33,13 +32,13 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
   type="article"
   publishedTime={date}
 >
-  <article class="post page">
-    <header>
-      <p class="label">
-        <time datetime={date.toISOString()}>{dateFormat.format(date)}</time>
-      </p>
-      <h1>{title}</h1>
-      <p class="post__excerpt">{excerpt}</p>
+  <Section as="article">
+    <header class="post__head">
+      <Eyebrow>
+        <time datetime={date.toISOString()}>{formatDate(date)}</time>
+      </Eyebrow>
+      <ImpactHeading as="h1" size="title-lg" text={title} />
+      <p class="t-body-lg post__excerpt">{excerpt}</p>
     </header>
 
     <figure class="post__cover">
@@ -48,21 +47,25 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
         alt={coverImage.alt}
         formats={['avif', 'webp']}
         widths={[640, 960, 1280, 1920, 2560]}
-        sizes="(min-width: 1344px) 1248px, calc(100vw - 2 * clamp(1.25rem, 0.5rem + 3vw, 4rem))"
+        sizes="(min-width: 110rem) 1760px, calc(100vw - 2 * var(--padding-container))"
         loading="eager"
         fetchpriority="high"
       />
-      {coverImage.credit && <figcaption class="credit">Photo: {coverImage.credit}</figcaption>}
+      {
+        coverImage.credit && (
+          <figcaption class="t-citation">Photo: {coverImage.credit}</figcaption>
+        )
+      }
     </figure>
 
-    <div class="post__body stack">
+    <div class="post__body t-body">
       <Content />
     </div>
 
     {
       externalUrl && (
         <p class="post__external">
-          <a href={externalUrl} rel="noopener">
+          <a href={externalUrl} rel="noopener" class="t-body">
             Read the full piece
           </a>
         </p>
@@ -71,63 +74,159 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 
     {
       artists.length > 0 && (
-        <footer class="post__related">
-          <h2 class="label">Related artists</h2>
-          <ul>
+        <aside class="post__related" aria-labelledby="related-artists">
+          <h2 id="related-artists" class="t-eyebrow">
+            Related artists
+          </h2>
+          <ul class="t-title-reg">
             {artists.map((artist) => (
               <li>
                 <a href={`/artists/${artist.id}/`}>{artist.data.name}</a>
               </li>
             ))}
           </ul>
-        </footer>
+        </aside>
       )
     }
-  </article>
+
+    <div class="post__back">
+      <Button href="/news/" label="All news" variant="tertiary" />
+    </div>
+  </Section>
 </BaseLayout>
 
 <style>
-  .post {
-    padding-block: var(--space-xl);
+  .post__head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--gap);
+    max-width: 90rem;
   }
 
-  .post h1 {
-    font-size: var(--text-2xl);
-    margin-block-start: var(--space-xs);
-    max-width: 22ch;
+  .post__head :global(.impact) {
+    max-width: 100%;
+    overflow-wrap: break-word;
   }
 
   .post__excerpt {
-    font-size: var(--text-lg);
-    color: var(--color-ink-muted);
-    margin-block-start: var(--space-sm);
+    max-width: 65ch;
+    margin: 0;
+    color: var(--ink-muted);
   }
 
   .post__cover {
-    margin: var(--space-xl) 0;
+    margin: var(--padding-med) 0 0;
   }
 
   .post__cover :global(img) {
+    display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 16 / 10;
-    min-height: 16rem;
-    max-height: 50vh;
+    aspect-ratio: 16 / 9;
     object-fit: cover;
+    border-radius: var(--radius-med);
+    background: var(--surface-raised);
+  }
+
+  .post__cover figcaption {
+    margin-top: calc(var(--gap) * 0.5);
+    color: var(--ink-muted);
+  }
+
+  .post__body {
+    max-width: 65ch;
+    margin-top: var(--padding-med);
+  }
+
+  .post__body :global(* + *) {
+    margin-top: 1em;
+  }
+
+  .post__body :global(h2),
+  .post__body :global(h3),
+  .post__body :global(h4) {
+    margin-top: 1.75em;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.03125rem;
+    overflow-wrap: break-word;
+  }
+
+  .post__body :global(h2) {
+    font-size: 1.5em;
+  }
+
+  .post__body :global(h3),
+  .post__body :global(h4) {
+    font-size: 1.25em;
+  }
+
+  .post__body :global(a),
+  .post__external a,
+  .post__related a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .post__body :global(a:hover),
+  .post__external a:hover,
+  .post__related a:hover {
+    color: var(--accent-text);
+  }
+
+  .post__body :global(ul),
+  .post__body :global(ol) {
+    padding-left: 1.25em;
+  }
+
+  .post__body :global(li + li) {
+    margin-top: 0.4em;
+  }
+
+  .post__body :global(img) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius-small);
+  }
+
+  .post__body :global(blockquote) {
+    margin-inline: 0;
+    padding-left: var(--gap);
+    border-left: 1px solid var(--line-strong);
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    line-height: 1.1;
+    font-weight: 400;
+    letter-spacing: -0.03125rem;
+  }
+
+  .post__external {
+    margin: var(--padding-small) 0 0;
   }
 
   .post__related {
-    margin-block-start: var(--space-xl);
-    padding-block-start: var(--space-md);
-    border-block-start: 1px solid var(--color-rule);
+    margin-top: var(--padding-med);
+    padding-top: var(--gap);
+    border-top: 1px solid var(--line);
+  }
+
+  .post__related h2 {
+    color: var(--ink-muted);
   }
 
   .post__related ul {
-    margin: var(--space-xs) 0 0;
-    padding: 0;
-    list-style: none;
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-md);
+    gap: calc(var(--gap) * 0.5) var(--padding-small);
+    margin: var(--gap) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .post__back {
+    margin-top: var(--padding-med);
   }
 </style>

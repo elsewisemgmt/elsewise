@@ -1,0 +1,113 @@
+---
+// Props: none. Sticky header: logo home link, nav-size "Contact" button and the menu toggle (controls #site-menu, wired by scripts/menu.ts).
+import Logo from '../../assets/brand/elsewise-logo.svg';
+import Button from './Button.astro';
+---
+
+<header class="nav" data-nav>
+  <a class="nav__brand" href="/" aria-label="Elsewise home">
+    <Logo aria-hidden="true" focusable="false" />
+  </a>
+  <div class="nav__actions">
+    <Button href="/about#contact" label="Contact" size="nav" icon={false} />
+    <button type="button" class="toggle" data-menu-toggle aria-expanded="false" aria-controls="site-menu">
+      <span class="visually-hidden">Menu</span>
+      <span class="toggle__bar toggle__bar--short" aria-hidden="true"></span>
+      <span class="toggle__bar toggle__bar--long" aria-hidden="true"></span>
+    </button>
+  </div>
+</header>
+
+<style>
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap);
+    padding: var(--gap) var(--padding-container);
+    background: var(--surface);
+    color: var(--ink);
+    transition: background-color var(--duration-default) var(--ease-default);
+  }
+
+  .nav[data-menu-open] {
+    background: transparent;
+  }
+
+  .nav__brand {
+    display: inline-flex;
+    color: inherit;
+  }
+
+  .nav__brand :global(svg) {
+    width: auto;
+    height: 3.25rem;
+  }
+
+  .nav__actions {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--gap) * 0.5);
+  }
+
+  .toggle {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    width: var(--control-height-nav);
+    height: var(--control-height-nav);
+    padding: 0;
+    border: 1px solid currentColor;
+    border-radius: var(--radius-toggle);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  :global(html:not(.js)) .toggle {
+    display: none;
+  }
+
+  .toggle__bar {
+    display: block;
+    height: 1.5px;
+    background: currentColor;
+    transition:
+      transform var(--duration-default) var(--ease-default),
+      width var(--duration-default) var(--ease-default);
+  }
+
+  .toggle__bar--short {
+    width: 1.1rem;
+    transform: translateX(-0.25rem);
+  }
+
+  .toggle__bar--long {
+    width: 1.6rem;
+  }
+
+  .toggle:hover .toggle__bar--short {
+    width: 1.6rem;
+    transform: translateX(0);
+  }
+
+  .toggle[aria-expanded='true'] .toggle__bar--short {
+    width: 1.6rem;
+    transform: translateY(0.45rem) rotate(45deg);
+  }
+
+  .toggle[aria-expanded='true'] .toggle__bar--long {
+    transform: translateY(-0.45rem) rotate(-45deg);
+  }
+
+  @media (max-width: 479px) {
+    .nav__brand :global(svg) {
+      height: 2.75rem;
+    }
+  }
+</style>

@@ -1,23 +1,37 @@
 ---
 import { getCollection, render } from 'astro:content';
-import { Picture } from 'astro:assets';
+import { Image, Picture } from 'astro:assets';
 import type { GetStaticPaths } from 'astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ListenLinks from '../../components/ListenLinks.astro';
 import SocialLinks from '../../components/SocialLinks.astro';
 import ContactLink from '../../components/ContactLink.astro';
+import Button from '../../components/pd/Button.astro';
+import Callout from '../../components/pd/Callout.astro';
+import Eyebrow from '../../components/pd/Eyebrow.astro';
+import HighlightTable from '../../components/pd/HighlightTable.astro';
+import ImpactHeading from '../../components/pd/ImpactHeading.astro';
+import Pill from '../../components/pd/Pill.astro';
+import RevealCard from '../../components/pd/RevealCard.astro';
+import Section from '../../components/pd/Section.astro';
+import { getSiteSettings } from '../../lib/site';
 import { resolveAssetUrl, assetFileName } from '../../lib/assets';
-import { inlineEmphasis } from '../../lib/text';
 
 export const getStaticPaths = (async () => {
-  const artists = await getCollection('artists');
-  return artists.map((artist) => ({
+  const artists = (await getCollection('artists'))
+    .filter((artist) => artist.data.status !== 'archived')
+    .sort((a, b) => a.data.name.localeCompare(b.data.name, undefined, { sensitivity: 'base' }));
+  return artists.map((artist, i) => ({
     params: { slug: artist.id },
-    props: { artist },
+    props: {
+      artist,
+      previous: artists.length > 1 ? artists[(i - 1 + artists.length) % artists.length] : undefined,
+      next: artists.length > 1 ? artists[(i + 1) % artists.length] : undefined,
+    },
   }));
 }) satisfies GetStaticPaths;
 
-const { artist } = Astro.props;
+const { artist, previous, next } = Astro.props;
 const {
   name,
   tagline,
@@ -42,413 +56,377 @@ const documents = [
   stagePlot ? { label: 'Stage plot', ref: stagePlot } : null,
 ].filter((doc) => doc !== null);
 
-// Landscape sources are cropped to the 4:5 frame by cover, so the image renders wider than the frame; scale sizes to match.
-const coverFactor = Math.max(1, heroImage.src.width / heroImage.src.height / (4 / 5));
-const scale = (length: string) => `calc((${length}) * ${Number(coverFactor.toFixed(2))})`;
-const heroSizes = [
-  `(min-width: 1344px) ${Number((508 * coverFactor).toFixed(2))}px`,
-  `(min-width: 64rem) ${scale('39.17vw - 18px')}`,
-  `(min-width: 48rem) ${scale('37.6vw - 19px')}`,
-  scale('94vw - 16px'),
-].join(', ');
+const heroSizes = '(min-width: 992px) 45vw, 100vw';
+const siteEmail = (await getSiteSettings()).contactEmail;
+const contactTitle = manager?.name ?? 'Get in touch';
+const contactEmail = manager?.email ?? siteEmail;
 
 // Rendered at build time by src/pages/og/artists/[slug].jpg.ts, the whole photo on the site's dark background.
 const shareImage = { src: `/og/artists/${artist.id}.jpg`, width: 1200, height: 630, type: 'image/jpeg' };
 
-// A label repeated by consecutive items is shown once, on the first of them.
+// "Label: value" facts; unlabelled items fall back to the section heading, and *emphasis* marks are dropped.
+const stripEmphasis = (text: string) => text.replace(/\*([^*\s](?:[^*]*[^*\s])?)\*/g, '$1');
 const glanceSections = atAGlance.map((section) => ({
   heading: section.heading,
-  items: section.items.map((item, i) => ({
-    ...item,
-    showLabel: item.label !== undefined && item.label !== section.items[i - 1]?.label,
-  })),
+  rows: section.items.map((item) => ({ cells: [item.label ?? section.heading, stripEmphasis(item.text)] })),
 }));
+const documentRows = documents.map((doc) => ({
+  cells: [doc.label, 'Download'],
+  href: resolveAssetUrl(doc.ref),
+}));
+const hasHighlights = glanceSections.length > 0 || bookingTerritories || documents.length > 0;
+const neighbours = [
+  { artist: previous, label: 'Previous' },
+  { artist: next, label: 'Next' },
+].flatMap((entry) => (entry.artist ? [{ ...entry, artist: entry.artist }] : []));
 ---
 
 <BaseLayout title={name} description={tagline} image={shareImage} imageAlt={heroImage.alt}>
-  <article class="artist page">
-    <header class="artist__header">
-      <figure class="artist__photo">
-        <div class="artist__frame" style={`--focus: ${imageFocus ?? '50% 35%'}`}>
-          <Picture
-            src={heroImage.src}
-            alt={heroImage.alt}
-            formats={['avif', 'webp']}
-            widths={[480, 800, 1100, 1500, 2000, 2600, 3200]}
-            sizes={heroSizes}
-            loading="eager"
-            fetchpriority="high"
-          />
-        </div>
-        {heroImage.credit && <figcaption class="credit">Photo: {heroImage.credit}</figcaption>}
-      </figure>
+  <article>
+    <Section as="div">
+      <div class="artist__name" style={`--chars: ${Math.max(name.length, 6)}`}>
+        <ImpactHeading text={name} size="impact-reg" as="h1" />
+      </div>
+      <div class="grid">
+        <figure class="artist__photo span-2">
+          <div class="artist__frame" style={`--object-pos: ${imageFocus ?? '50% 35%'}`}>
+            <Picture
+              src={heroImage.src}
+              alt={heroImage.alt}
+              formats={['avif', 'webp']}
+              widths={[480, 800, 1100, 1500, 2000, 2600]}
+              sizes={heroSizes}
+              loading="eager"
+              fetchpriority="high"
+            />
+          </div>
+          {heroImage.credit && <figcaption class="t-citation">Photo: {heroImage.credit}</figcaption>}
+        </figure>
 
-      <div class="artist__info">
-        <p class="label">{genres.join(' · ')}</p>
-        <h1>{name}</h1>
-        {role && <p class="artist__role">{role}</p>}
-        <p class="artist__tagline">{tagline}</p>
+        <div class="artist__info span-2">
+          {role && <Eyebrow large>{role}</Eyebrow>}
+          <ul class="artist__genres" aria-label="Genres">
+            {genres.map((genre) => (
+              <li>
+                <Pill>{genre}</Pill>
+              </li>
+            ))}
+          </ul>
+          <p class="t-body-lg">{tagline}</p>
 
-        <div class="artist__links">
-          <ListenLinks links={links} />
-          <SocialLinks links={links} />
-        </div>
+          <div class="artist__links">
+            <ListenLinks links={links} />
+            <SocialLinks links={links} />
+          </div>
 
-        {
-          (manager || bookingAgent) && (
-            <section class="artist__representation">
-              <h2 class="label">Representation</h2>
+          {
+            (manager || bookingAgent) && (
               <dl class="artist__contacts">
                 {manager && (
                   <div>
-                    <dt class="label">Manager</dt>
-                    <dd>
+                    <dt class="t-eyebrow">Manager</dt>
+                    <dd class="t-label">
                       <ContactLink contact={manager} />
                     </dd>
                   </div>
                 )}
                 {bookingAgent && (
                   <div>
-                    <dt class="label">Booking</dt>
-                    <dd>
+                    <dt class="t-eyebrow">Booking agent</dt>
+                    <dd class="t-label">
                       <ContactLink contact={bookingAgent} />
                     </dd>
                   </div>
                 )}
               </dl>
-            </section>
-          )
-        }
+            )
+          }
+        </div>
       </div>
-    </header>
+    </Section>
 
-    <div class:list={['artist__body', { 'artist__body--solo': glanceSections.length === 0 }]}>
-      <div class="artist__bio stack">
-        <p class="artist__short-bio">{shortBio}</p>
-        <Content />
+    <Section id="bio" title="Bio" tone="raised">
+      <div class="artist__bio">
+        <p class="t-body-lg">{shortBio}</p>
+        <div class="t-body prose">
+          <Content />
+        </div>
       </div>
+    </Section>
 
-      {
-        glanceSections.length > 0 && (
-          <aside class="artist__aside" aria-labelledby="at-a-glance" data-sticky-aside>
-            <h2 id="at-a-glance" class="label">
-              At a glance
-            </h2>
+    {
+      hasHighlights && (
+        <Section id="at-a-glance" title="At a glance">
+          <div class="artist__stack">
             {glanceSections.map((section) => (
-              <section class="glance__section">
-                <h3 class="label">{section.heading}</h3>
-                <ul class="glance__list">
-                  {section.items.map((item) => (
-                    <li>
-                      {item.showLabel && <strong class="glance__label">{item.label}:</strong>}
-                      <span
-                        class:list={['glance__text', { 'glance__text--full': !item.label }]}
-                        set:html={inlineEmphasis(item.text)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              <div>
+                <h3 class="t-eyebrow artist__group-title">{section.heading}</h3>
+                <HighlightTable variant="facts" rows={section.rows} label={section.heading} />
+              </div>
             ))}
-          </aside>
-        )
-      }
-    </div>
-
-    {
-      bookingTerritories && (
-        <section class="artist__section">
-          <h2 class="label">Booking territories</h2>
-          <p>{bookingTerritories}</p>
-        </section>
-      )
-    }
-
-    {
-      documents.length > 0 && (
-        <section class="artist__section">
-          <h2 class="label">Production documents</h2>
-          <ul class="artist__docs">
-            {documents.map((doc) => (
-              <li>
-                <a href={resolveAssetUrl(doc.ref)} download={assetFileName(doc.ref)}>
-                  {doc.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
+            {bookingTerritories && (
+              <div>
+                <h3 class="t-eyebrow artist__group-title">Booking territories</h3>
+                <p class="t-body">{bookingTerritories}</p>
+              </div>
+            )}
+            {documents.length > 0 && (
+              <div>
+                <h3 class="t-eyebrow artist__group-title">Production documents</h3>
+                <HighlightTable rows={documentRows} label="Production documents" template="1fr auto" />
+              </div>
+            )}
+          </div>
+        </Section>
       )
     }
 
     {
       pressShots.length > 0 && (
-        <section class="artist__section" aria-labelledby="press-shots">
-          <h2 id="press-shots" class="label">
-            Press shots
-          </h2>
-          <div class="artist__shots" data-reveal-group>
+        <Section id="press-shots" title="Press shots" tone="raised">
+          <ul class="artist__shots">
             {pressShots.map((shot) => (
-              <figure data-reveal>
-                <Picture
-                  src={shot.src}
-                  alt={shot.alt}
-                  formats={['avif', 'webp']}
-                  widths={[400, 700, 1100]}
-                  sizes="(min-width: 1344px) 297px, (min-width: 1170px) calc(23.5vw - 19px), (min-width: 877px) calc(31.33vw - 19px), (min-width: 583px) calc(47vw - 18px), calc(94vw - 16px)"
-                  loading="lazy"
-                />
-                {(shot.credit || shot.hiRes) && (
-                  <figcaption class="credit">
-                    {shot.credit && <span>Photo: {shot.credit}</span>}
-                    {shot.hiRes && (
-                      <a href={resolveAssetUrl(shot.hiRes)} download={assetFileName(shot.hiRes)}>
-                        Hi-res
-                      </a>
-                    )}
-                  </figcaption>
-                )}
-              </figure>
+              <li>
+                <figure>
+                  <div class="artist__shot">
+                    <Picture
+                      src={shot.src}
+                      alt={shot.alt}
+                      formats={['avif', 'webp']}
+                      widths={[400, 700, 1100]}
+                      sizes="(min-width: 992px) 30vw, (min-width: 480px) 47vw, 94vw"
+                      loading="lazy"
+                    />
+                  </div>
+                  {(shot.credit || shot.hiRes) && (
+                    <figcaption class="artist__shot-caption t-citation">
+                      {shot.credit && <span>Photo: {shot.credit}</span>}
+                      {shot.hiRes && (
+                        <Button
+                          href={resolveAssetUrl(shot.hiRes)}
+                          download={assetFileName(shot.hiRes)}
+                          label="Hi-res"
+                          variant="tertiary"
+                        />
+                      )}
+                    </figcaption>
+                  )}
+                </figure>
+              </li>
             ))}
-          </div>
-        </section>
+          </ul>
+        </Section>
       )
     }
+
+    <Section id="contact" theme="alt" tone="surface">
+      <Callout
+        as="h2"
+        eyebrow={manager ? 'Manager' : 'Contact'}
+        title={contactTitle}
+        body={contactEmail}
+        action={{ label: 'Email', href: `mailto:${contactEmail}` }}
+      />
+    </Section>
+
+    <Section as="div" tone="deep">
+      <nav class="artist__neighbours" aria-label="More artists">
+        {
+          neighbours.map(({ artist: other, label }) => (
+            <RevealCard href={`/artists/${other.id}/`} title={other.data.name} meta={label} ratio="16 / 9">
+              <Image
+                src={other.data.heroImage.src}
+                alt=""
+                widths={[480, 800, 1100]}
+                sizes="(min-width: 480px) 47vw, 94vw"
+                loading="lazy"
+                style={`object-position: ${other.data.imageFocus ?? '50% 35%'}`}
+              />
+            </RevealCard>
+          ))
+        }
+      </nav>
+      <Button href="/#roster" label="All artists" variant="tertiary" />
+    </Section>
   </article>
 </BaseLayout>
 
-<script>
-  import '../../scripts/sticky-aside';
-</script>
-
 <style>
-  .artist {
-    padding-block: var(--space-lg) var(--space-xl);
+  .artist__name {
+    container-type: inline-size;
+    margin-bottom: var(--padding-med);
   }
 
-  /* Mobile order is the source order: photo, info, then bio, then sidebar. */
-  .artist__header {
-    display: grid;
-    gap: var(--space-md);
+  /* Fit the whole name on one line: size from the container width and the character count. */
+  .artist__name :global(.impact) {
+    font-size: min(var(--fs-impact-reg), calc(100cqi / (var(--chars) * 0.62)));
+    letter-spacing: -0.02em;
+    white-space: nowrap;
   }
 
   .artist__photo {
     margin: 0;
   }
 
-  /* A fixed 4:5 frame keeps every roster page the same shape whatever the source ratio. */
   .artist__frame {
-    inline-size: 100%;
     aspect-ratio: 4 / 5;
-    max-block-size: 70svh;
+    max-height: 80svh;
+    border-radius: var(--radius-med);
     overflow: clip;
   }
 
-  .artist__frame :global(picture) {
+  .artist__frame :global(picture),
+  .artist__frame :global(img) {
     display: block;
-    block-size: 100%;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   .artist__frame :global(img) {
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: cover;
-    object-position: var(--focus);
+    object-position: var(--object-pos);
   }
 
-  .artist__info > * + * {
-    margin-block-start: var(--space-md);
+  .artist__photo figcaption {
+    margin-top: calc(var(--gap) * 0.5);
+    color: var(--ink-muted);
   }
 
-  .artist__info h1 {
-    font-size: var(--text-2xl);
-    margin-block-start: var(--space-xs);
-    overflow-wrap: anywhere;
+  .artist__info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--gap);
+    min-width: 0;
   }
 
-  .artist__role {
-    font-size: var(--text-sm);
-    color: var(--color-ink-muted);
-    margin-block: var(--space-xs) 0;
+  .artist__genres,
+  .artist__links ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--gap) * 0.5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .artist__tagline {
-    font-size: var(--text-lg);
-    color: var(--color-ink-muted);
-    margin-block-start: var(--space-sm);
-    max-width: 46ch;
+  .artist__info .t-body-lg {
+    max-width: 30ch;
   }
 
   .artist__links {
-    display: grid;
-    gap: var(--space-xs);
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
   }
 
   .artist__contacts {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-xs) var(--space-xl);
-    margin: var(--space-xs) 0 0;
+    gap: var(--gap) var(--padding-med);
+    margin: 0;
   }
 
   .artist__contacts dd {
-    margin: 0;
-    font-size: var(--text-lg);
+    margin: calc(var(--gap) * 0.25) 0 0;
   }
 
-  /* ContactLink is shared, so its tap target is sized here, where it is used. */
-  .artist__contacts :global(.contact-link),
-  .artist__docs a,
-  .credit a {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: 44px;
-  }
-
-  .artist__body {
-    display: grid;
-    gap: var(--space-xl);
-    margin-block-start: var(--space-xl);
-  }
-
-  /* One measure for every kind of bio text, so the lead and the body line up. */
   .artist__bio {
+    display: flex;
+    flex-direction: column;
+    gap: var(--padding-small);
     max-width: 65ch;
   }
 
-  .artist__bio :global(p),
-  .artist__bio :global(li) {
-    max-width: none;
+  .prose :global(> * + *) {
+    margin-top: 1em;
   }
 
-  .artist__bio :global(ul),
-  .artist__bio :global(ol) {
+  .prose :global(ul),
+  .prose :global(ol) {
     padding-inline-start: 1.1em;
   }
 
-  .artist__short-bio {
-    font-size: var(--text-lg);
+  .prose :global(a) {
+    text-underline-offset: 0.2em;
   }
 
-  .artist__aside > * + * {
-    margin-block-start: var(--space-lg);
-  }
-
-  .glance__section > h3 {
-    margin-block-end: var(--space-xs);
-  }
-
-  /*
-   * Two shared columns per section: the label column is as wide as the longest
-   * label, so continued items line their text up under the first one.
-   */
-  .glance__list {
-    display: grid;
-    grid-template-columns: fit-content(40%) minmax(0, 1fr);
-    column-gap: var(--space-xs);
-    row-gap: var(--space-xs);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .glance__list li {
-    display: grid;
-    grid-template-columns: subgrid;
-    grid-column: 1 / -1;
-  }
-
-  .glance__text {
-    grid-column: 2;
-  }
-
-  .glance__text--full {
-    grid-column: 1 / -1;
-  }
-
-  .artist__section {
-    margin-block-start: var(--space-xl);
-  }
-
-  .artist__docs {
-    margin: var(--space-xs) 0 0;
-    padding: 0;
-    list-style: none;
+  .artist__stack {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--space-md);
+    flex-direction: column;
+    gap: var(--padding-med);
+  }
+
+  .artist__group-title {
+    margin-bottom: calc(var(--gap) * 0.5);
+    color: var(--ink-muted);
+  }
+
+  .artist__stack > div > p {
+    max-width: 65ch;
   }
 
   .artist__shots {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
-    gap: var(--space-lg) var(--space-md);
-    margin-block-start: var(--space-md);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
   .artist__shots figure {
     margin: 0;
   }
 
-  .artist__shots figcaption {
+  .artist__shot {
+    aspect-ratio: 4 / 5;
+    border-radius: var(--radius-small);
+    overflow: clip;
+  }
+
+  .artist__shot :global(picture),
+  .artist__shot :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .artist__shot :global(img) {
+    transition: transform var(--duration-default) var(--ease-default);
+  }
+
+  .artist__shot:hover :global(img) {
+    transform: scale(1.1);
+  }
+
+  .artist__shot-caption {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    column-gap: var(--space-sm);
+    gap: calc(var(--gap) * 0.5);
+    margin-top: calc(var(--gap) * 0.5);
+    color: var(--ink-muted);
   }
 
-  /*
-   * Tablet: photo and info stay side by side. At 768px the info column is still
-   * ~400px, enough for the listen buttons to wrap onto two rows without crowding.
-   */
-  @media (min-width: 48rem) {
-    .artist__header {
-      grid-template-columns: 2fr 3fr;
-      column-gap: var(--space-lg);
-      align-items: start;
+  .artist__neighbours {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap);
+    margin-bottom: var(--padding-med);
+  }
+
+  @media (min-width: 480px) {
+    .artist__shots,
+    .artist__neighbours {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  /* Desktop: a shared 12-column grid so the body lines up under the header. */
-  @media (min-width: 64rem) {
-    .artist__header,
-    .artist__body {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      column-gap: var(--space-md);
-    }
-
-    .artist__photo {
-      grid-column: 1 / span 5;
-    }
-
-    /* Capped by viewport height so photo, name and contacts fit one screen. */
-    .artist__frame {
-      inline-size: min(100%, calc((100svh - 12rem) * 0.8));
-    }
-
-    .artist__info {
-      grid-column: 6 / -1;
-      padding-inline-start: var(--space-lg);
-    }
-
-    .artist__bio {
-      grid-column: 1 / span 7;
-    }
-
-    .artist__body--solo .artist__bio {
-      grid-column: 6 / -1;
-      padding-inline-start: var(--space-lg);
-    }
-
-    .artist__aside {
-      grid-column: 8 / -1;
-      align-self: start;
-      padding-inline-start: var(--space-lg);
-    }
-
-    .artist__aside[data-sticky] {
-      position: sticky;
-      inset-block-start: var(--space-lg);
+  @media (min-width: 992px) {
+    .artist__shots {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 </style>
