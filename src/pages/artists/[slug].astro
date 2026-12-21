@@ -12,7 +12,6 @@ import Eyebrow from '../../components/pd/Eyebrow.astro';
 import HighlightTable from '../../components/pd/HighlightTable.astro';
 import ImpactHeading from '../../components/pd/ImpactHeading.astro';
 import Pill from '../../components/pd/Pill.astro';
-import RevealCard from '../../components/pd/RevealCard.astro';
 import Section from '../../components/pd/Section.astro';
 import { getSiteSettings } from '../../lib/site';
 import { resolveAssetUrl, assetFileName } from '../../lib/assets';
@@ -58,8 +57,11 @@ const documents = [
 
 const heroSizes = '(min-width: 992px) 45vw, 100vw';
 const siteEmail = (await getSiteSettings()).contactEmail;
-const contactLabel = manager ? `Manager · ${manager.name}` : 'Get in touch';
-const contactEmail = manager?.email ?? siteEmail;
+const contacts = [
+  ...(manager ? [{ role: 'Manager', ...manager }] : []),
+  ...(bookingAgent ? [{ role: 'Booking agent', ...bookingAgent }] : []),
+];
+const contactLabel = contacts.length > 0 ? name : 'Get in touch';
 
 // Rendered at build time by src/pages/og/artists/[slug].jpg.ts, the whole photo on the site's dark background.
 const shareImage = { src: `/og/artists/${artist.id}.jpg`, width: 1200, height: 630, type: 'image/jpeg' };
@@ -219,27 +221,33 @@ const neighbours = [
       )
     }
 
-    <ContactSection email={contactEmail} label={contactLabel} />
-
     <Section as="div" tone="deep">
       <nav class="artist__neighbours" aria-label="More artists">
         {
           neighbours.map(({ artist: other, label }) => (
-            <RevealCard href={`/artists/${other.id}/`} title={other.data.name} meta={label} ratio="16 / 9">
-              <Image
-                src={other.data.heroImage.src}
-                alt=""
-                widths={[480, 800, 1100]}
-                sizes="(min-width: 480px) 47vw, 94vw"
-                loading="lazy"
-                style={`object-position: ${other.data.imageFocus ?? '50% 35%'}`}
-              />
-            </RevealCard>
+            <a class="artist__neighbour" href={`/artists/${other.id}/`} aria-label={`${label} artist: ${other.data.name}`}>
+              <div class="artist__neighbour-frame">
+                <Image
+                  src={other.data.heroImage.src}
+                  alt=""
+                  widths={[480, 800, 1100]}
+                  sizes="(min-width: 480px) 47vw, 94vw"
+                  loading="lazy"
+                  style={`object-position: ${other.data.imageFocus ?? '50% 35%'}`}
+                />
+              </div>
+              <span class="artist__neighbour-caption" aria-hidden="true">
+                <span class="t-eyebrow">{label}</span>
+                <span class="t-label">{other.data.name}</span>
+              </span>
+            </a>
           ))
         }
       </nav>
       <Button href="/#roster" label="All artists" variant="tertiary" />
     </Section>
+
+    <ContactSection email={siteEmail} label={contactLabel} contacts={contacts} />
   </article>
 </BaseLayout>
 
@@ -330,7 +338,16 @@ const neighbours = [
     max-width: 65ch;
   }
 
-  .prose :global(> * + *) {
+  .prose :global(p + p),
+  .prose :global(* + ul),
+  .prose :global(* + ol),
+  .prose :global(* + h2),
+  .prose :global(* + h3),
+  .prose :global(* + h4),
+  .prose :global(* + blockquote),
+  .prose :global(* + figure),
+  .prose :global(p + ul),
+  .prose :global(p + ol) {
     margin-top: 1em;
   }
 
@@ -399,6 +416,51 @@ const neighbours = [
     align-items: center;
     gap: calc(var(--gap) * 0.5);
     margin-top: calc(var(--gap) * 0.5);
+    color: var(--ink-muted);
+  }
+
+  .artist__neighbour {
+    display: block;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .artist__neighbour-frame {
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-small);
+    outline: 1px solid var(--line);
+    outline-offset: -1px;
+    overflow: clip;
+    transition: outline-color var(--duration-default) var(--ease-default);
+  }
+
+  .artist__neighbour-frame :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--duration-default) var(--ease-default);
+  }
+
+  .artist__neighbour:hover .artist__neighbour-frame,
+  .artist__neighbour:focus-visible .artist__neighbour-frame {
+    outline-color: var(--accent);
+  }
+
+  .artist__neighbour:hover .artist__neighbour-frame :global(img),
+  .artist__neighbour:focus-visible .artist__neighbour-frame :global(img) {
+    transform: scale(1.1);
+  }
+
+  .artist__neighbour-caption {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(var(--gap) * 0.25);
+    margin-top: calc(var(--gap) * 0.5);
+  }
+
+  .artist__neighbour-caption .t-eyebrow {
     color: var(--ink-muted);
   }
 

@@ -1,5 +1,5 @@
 ---
-// Props: label, href (renders <a>, else <button>), variant primary|tertiary|icon, size default|nav|footer, icon (arrow, default true), indicator (reserves an animated dot before the label), current (shows the dot, aria-current=page), type, class; other attributes pass through. Slot "icon" replaces the arrow.
+// Props: label, href (renders <a>, else <button>), variant primary|tertiary|icon, size default|nav|footer, icon (arrow, default true), indicator (reserves an animated dot before the label), current (shows the dot, aria-current=page), type, class; other attributes pass through. Slot "icon" replaces the arrow; the icon variant rolls it on hover.
 import type { HTMLAttributes } from 'astro/types';
 
 interface Props extends Omit<HTMLAttributes<'a'>, 'type'> {
@@ -42,7 +42,20 @@ const Tag = href ? 'a' : 'button';
   data-current={current ? '' : undefined}
   {...rest}
 >
-  {(variant === 'icon' || icon) && (
+  {variant === 'icon' ? (
+    <span class="btn__icon btn__icon--roll" aria-hidden="true">
+      <span class="btn__roll">
+        <slot name="icon">
+          <svg viewBox="0 0 12 12" fill="none"><path d="M2 10 10 2M4 2h6v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" /></svg>
+        </slot>
+      </span>
+      <span class="btn__roll btn__roll--copy">
+        <slot name="icon">
+          <svg viewBox="0 0 12 12" fill="none"><path d="M2 10 10 2M4 2h6v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" /></svg>
+        </slot>
+      </span>
+    </span>
+  ) : icon && (
     <span class="btn__icon" aria-hidden="true">
       <slot name="icon">
         <svg viewBox="0 0 12 12" fill="none"><path d="M2 10 10 2M4 2h6v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" /></svg>
@@ -99,7 +112,9 @@ const Tag = href ? 'a' : 'button';
   }
 
   .btn[data-variant='tertiary']:hover,
-  .btn[data-variant='tertiary']:focus-visible {
+  .btn[data-variant='tertiary']:focus-visible,
+  .btn[data-variant='icon']:hover,
+  .btn[data-variant='icon']:focus-visible {
     border-color: var(--accent);
     background: var(--accent);
     color: var(--on-accent);
@@ -109,7 +124,10 @@ const Tag = href ? 'a' : 'button';
     width: var(--control-height-nav);
     height: var(--control-height-nav);
     padding: 0;
-    border-radius: var(--radius-toggle);
+    border-color: var(--line-strong);
+    border-radius: var(--radius-btn-sm);
+    background: transparent;
+    color: inherit;
   }
 
   .btn__dot {
@@ -168,5 +186,40 @@ const Tag = href ? 'a' : 'button';
 
   .btn:hover .btn__icon :global(svg) {
     transform: rotate(-45deg);
+  }
+
+  /* Icon roll: two copies in a clipped box; on hover both rise one box-height, like the letter roll. */
+  .btn__icon--roll {
+    position: relative;
+    overflow: clip;
+  }
+
+  .btn__icon--roll :global(svg),
+  .btn:hover .btn__icon--roll :global(svg) {
+    transform: none;
+    transition: none;
+  }
+
+  .btn__roll {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform var(--duration-default) var(--ease-default);
+  }
+
+  .btn__roll--copy {
+    transform: translateY(100%);
+  }
+
+  .btn:hover .btn__roll,
+  .btn:focus-visible .btn__roll {
+    transform: translateY(-100%);
+  }
+
+  .btn:hover .btn__roll--copy,
+  .btn:focus-visible .btn__roll--copy {
+    transform: translateY(0);
   }
 </style>
