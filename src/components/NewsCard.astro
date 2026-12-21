@@ -144,39 +144,107 @@ const sizes = [
     margin: 0;
   }
 
-  /* Top-aligned and line-clamped by the frame's width so the excerpt always fits. */
+  /* Top-aligned. The line height is a fixed 1.5rem so the number of whole lines that fit the panel (height minus 2 x 1.5rem padding) can be set in steps from the container height; the last line ends with an ellipsis and none is cut. */
   .panel {
     height: 100%;
-    padding: var(--padding-mini);
+    padding: 1.5rem;
     background: var(--accent);
     color: var(--on-accent);
     overflow: hidden;
   }
 
   .panel p {
+    --lines: 2;
     display: -webkit-box;
     margin: 0;
+    line-height: 1.5rem;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
-    line-clamp: 4;
+    -webkit-line-clamp: var(--lines);
+    line-clamp: var(--lines);
     overflow: hidden;
   }
 
-  @container (min-width: 300px) {
-    .panel {
-      padding: var(--padding-small);
-    }
-
+  @container (min-height: 7.5rem) {
     .panel p {
-      -webkit-line-clamp: 6;
-      line-clamp: 6;
+      --lines: 3;
     }
   }
 
-  @container (min-width: 420px) {
+  @container (min-height: 9rem) {
     .panel p {
-      -webkit-line-clamp: 8;
-      line-clamp: 8;
+      --lines: 4;
+    }
+  }
+
+  @container (min-height: 10.5rem) {
+    .panel p {
+      --lines: 5;
+    }
+  }
+
+  @container (min-height: 12rem) {
+    .panel p {
+      --lines: 6;
+    }
+  }
+
+  @container (min-height: 13.5rem) {
+    .panel p {
+      --lines: 7;
+    }
+  }
+
+  @container (min-height: 15rem) {
+    .panel p {
+      --lines: 8;
+    }
+  }
+
+  @container (min-height: 16.5rem) {
+    .panel p {
+      --lines: 9;
+    }
+  }
+
+  @container (min-height: 18rem) {
+    .panel p {
+      --lines: 10;
+    }
+  }
+
+  @container (min-height: 19.5rem) {
+    .panel p {
+      --lines: 11;
+    }
+  }
+
+  @container (min-height: 21rem) {
+    .panel p {
+      --lines: 12;
+    }
+  }
+
+  @container (min-height: 22.5rem) {
+    .panel p {
+      --lines: 13;
+    }
+  }
+
+  @container (min-height: 24rem) {
+    .panel p {
+      --lines: 14;
+    }
+  }
+
+  @container (min-height: 25.5rem) {
+    .panel p {
+      --lines: 15;
+    }
+  }
+
+  @container (min-height: 27rem) {
+    .panel p {
+      --lines: 16;
     }
   }
 
