@@ -260,8 +260,34 @@ show can linger after it happens if nothing is rebuilt. Options:
 Past shows could instead move to a "Past shows" list on the artist page, as a
 track record for bookers, rather than being hidden.
 
-Open decisions: which display(s) to build, and hide past shows vs a "Past
-shows" list.
+Importing dates from Bandsintown:
+
+- **Fetch at build time (recommended).** Each build pulls every artist's
+  upcoming shows from the Bandsintown API and merges them with dates entered by
+  hand in Keystatic. Needs a Bandsintown artist ID field per artist. Combined
+  with the nightly scheduled rebuild (see past shows above), dates are at most
+  a day old. If Bandsintown is unreachable, the build still succeeds and shows
+  the hand-entered dates.
+- **Nightly GitHub Action (alternative).** Works like the news fill-in Action
+  and writes Bandsintown dates into Keystatic live-date entries. Every date is
+  visible and editable in Keystatic, but it adds commits and makes changed or
+  cancelled shows harder to keep in sync.
+- **Bandsintown widget (not recommended).** It is a third-party script with its
+  own styling and tracking, and the site deliberately has no third-party
+  scripts.
+
+To check when picked up:
+
+- The current Bandsintown API terms and how to get an `app_id`.
+- Each artist's Bandsintown profile must be kept up to date. Anything missing
+  gets a manual Keystatic entry, so both sources are supported.
+- Ticket links go via Bandsintown's redirect unless overridden by hand.
+- Songkick's API is closed to new applicants.
+
+Cost: free (the API is free; the nightly rebuild is about 2 minutes a day).
+
+Open decisions: which display(s) to build, hide past shows vs a "Past shows"
+list, and Bandsintown import (build-time vs nightly sync).
 
 ---
 
