@@ -1,0 +1,122 @@
+---
+// Props: title, meta (right-aligned, accent-text), href (renders <a>, else <div>), target and rel (only applied to the <a>), ratio (frame aspect, default 1), class. Slots: default = base image, "reveal" = layer wiped in on hover/focus. Frame size never varies.
+interface Props {
+  title: string;
+  meta?: string;
+  href?: string;
+  target?: string;
+  rel?: string;
+  ratio?: string;
+  class?: string;
+}
+
+const { title, meta, href, target, rel, ratio = '1 / 1', class: className } = Astro.props;
+const Tag = href ? 'a' : 'div';
+const hasBase = Astro.slots.has('default');
+const hasReveal = Astro.slots.has('reveal');
+---
+
+<Tag href={href} target={href ? target : undefined} rel={href ? rel : undefined} class:list={['card', className]}>
+  <div class="card__frame" style={`--ratio: ${ratio}`}>
+    {hasBase ? (
+      <div class="card__base"><slot /></div>
+    ) : (
+      <svg class="card__placeholder" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        {[42, 34, 26, 18, 10].map((r) => (
+          <rect x={50 - r} y={50 - r * 0.9} width={r * 2} height={r * 1.8} rx={r * 0.8} fill="none" stroke="currentColor" stroke-width="0.6" />
+        ))}
+      </svg>
+    )}
+    {hasReveal && <div class="card__reveal"><slot name="reveal" /></div>}
+  </div>
+  <div class="card__meta t-label">
+    <span>{title}</span>
+    {meta && <span class="card__date">{meta}</span>}
+  </div>
+</Tag>
+
+<style>
+  .card {
+    position: relative;
+    display: block;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .card__frame {
+    position: relative;
+    aspect-ratio: var(--ratio);
+    border-radius: var(--radius-small);
+    background: var(--surface-raised);
+    outline: 1px solid var(--line);
+    outline-offset: -1px;
+    overflow: clip;
+    transition: outline-color var(--duration-default) var(--ease-default);
+  }
+
+  .card:hover .card__frame,
+  .card:focus-visible .card__frame {
+    outline-color: var(--accent);
+  }
+
+  .card__base,
+  .card__reveal {
+    position: absolute;
+    inset: 0;
+  }
+
+  .card__base :global(picture),
+  .card__base :global(img),
+  .card__reveal :global(picture),
+  .card__reveal :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .card__base {
+    transition: transform var(--duration-default) var(--ease-default);
+  }
+
+  .card:hover .card__base,
+  .card:focus-visible .card__base {
+    transform: scale(1.1);
+  }
+
+  .card__reveal {
+    clip-path: ellipse(100% 0% at 50% 0);
+    transform: scale(1.05);
+    transition:
+      clip-path var(--duration-default) var(--ease-default),
+      transform var(--duration-default) var(--ease-default);
+  }
+
+  .card:hover .card__reveal,
+  .card:focus-visible .card__reveal {
+    clip-path: ellipse(100% 120% at 50% 0%);
+    transform: scale(1);
+  }
+
+  .card__placeholder {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--line);
+  }
+
+  .card__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap);
+    min-height: 2rem;
+    margin-top: calc(var(--gap) * 0.5);
+  }
+
+  .card__date {
+    color: var(--accent-text);
+    font-weight: 700;
+  }
+</style>

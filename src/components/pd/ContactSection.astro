@@ -1,0 +1,86 @@
+---
+// Props: email, label (small line under the title, e.g. the contact label or an artist name), contacts (optional {role, name, email}[]; when non-empty, one block per person replaces the single email + "Email us"). The #contact section shared by every page; fills the screen below the nav (with the legal strip); title block on top, contacts below, laid out like the About section.
+import Button from './Button.astro';
+
+interface Props {
+  email: string;
+  label: string;
+  contacts?: { role: string; name: string; email: string }[];
+}
+
+const { email, label, contacts = [] } = Astro.props;
+---
+
+<section id="contact" class="section section--screen section--screen-last contact" data-tone="raised" aria-labelledby="contact-title">
+  <div class="section__inner">
+    <div class="title-block">
+      <h2 id="contact-title" class="t-title-lg">Contact</h2>
+      <p class="t-label contact__label">{label}</p>
+    </div>
+    {
+      contacts.length > 0 ? (
+        <div class="contact__people">
+          {contacts.map((contact) => (
+            <div class="contact__action">
+              <p class="t-eyebrow contact__role">{contact.role}</p>
+              <p class="t-body">{contact.name}</p>
+              <a class="contact__email contact__email--person t-title-reg" href={`mailto:${contact.email}`}>
+                {contact.email.slice(0, contact.email.indexOf('@') + 1)}<wbr />{contact.email.slice(contact.email.indexOf('@') + 1)}
+              </a>
+              <Button href={`mailto:${contact.email}`} label="Email" aria-label={`Email ${contact.name}`} />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div class="contact__action">
+          <a class="contact__email t-title-reg" href={`mailto:${email}`}>
+            {email}
+          </a>
+          <Button href={`mailto:${email}`} label="Email us" />
+        </div>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .contact__label {
+    color: var(--ink-muted);
+  }
+
+  .contact__action {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--gap);
+    min-width: 0;
+  }
+
+  .contact__people {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+    gap: var(--padding-med) calc(var(--gap) * 2);
+    min-width: 0;
+  }
+
+  .contact__email--person {
+    font-size: clamp(1.125rem, 1.9vw, 2rem);
+    overflow-wrap: normal;
+  }
+
+  .contact__role {
+    color: var(--ink-muted);
+  }
+
+  .contact__email {
+    color: inherit;
+    text-transform: none;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .contact__email:hover,
+  .contact__email:focus-visible {
+    color: var(--accent-text);
+  }
+</style>

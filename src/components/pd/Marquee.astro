@@ -1,0 +1,96 @@
+---
+// Props: items (strings, *accent* words), separator (default ✦, "" for none), size impact-sm|title-lg|title-reg, direction left|right, pauseOnHover, class. Static and wrapped under reduced motion.
+import AccentText from './AccentText.astro';
+
+interface Props {
+  items: string[];
+  separator?: string;
+  size?: 'impact-sm' | 'title-lg' | 'title-reg';
+  direction?: 'left' | 'right';
+  pauseOnHover?: boolean;
+  class?: string;
+}
+
+const { items, separator = '\u2726', size = 'impact-sm', direction = 'left', pauseOnHover = false, class: className } = Astro.props;
+---
+
+{items.length > 0 && (
+  <div class:list={['marquee', `t-${size}`, className]} data-direction={direction} data-pause-on-hover={pauseOnHover ? '' : undefined}>
+    {[0, 1].map((copy) => (
+      <ul class="marquee__track" aria-hidden={copy ? 'true' : undefined}>
+        {items.map((item) => (
+          <li class="marquee__item">
+            <AccentText text={item} />
+            {separator && <span class="marquee__sep" aria-hidden="true">{separator}</span>}
+          </li>
+        ))}
+      </ul>
+    ))}
+  </div>
+)}
+
+<style>
+  .marquee {
+    display: flex;
+    width: 100%;
+    overflow: clip;
+    -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0), rgb(0 0 0) 7.5%, rgb(0 0 0) 92.5%, rgb(0 0 0 / 0));
+    mask-image: linear-gradient(90deg, rgb(0 0 0 / 0), rgb(0 0 0) 7.5%, rgb(0 0 0) 92.5%, rgb(0 0 0 / 0));
+  }
+
+  .marquee__track {
+    display: flex;
+    flex: 0 0 auto;
+    justify-content: space-around;
+    min-width: 100%;
+    animation: marquee-left var(--duration-marquee) var(--ease-linear) infinite;
+  }
+
+  .marquee[data-direction='right'] .marquee__track {
+    animation-name: marquee-right;
+  }
+
+  .marquee[data-pause-on-hover]:hover .marquee__track {
+    animation-play-state: paused;
+  }
+
+  .marquee__item {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--padding-small);
+    padding-right: var(--padding-small);
+    white-space: nowrap;
+  }
+
+  .marquee__sep {
+    color: var(--accent-text);
+    font-family: var(--font-serif);
+  }
+
+  @keyframes marquee-left {
+    from { transform: translateX(0); }
+    to { transform: translateX(-100%); }
+  }
+
+  @keyframes marquee-right {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .marquee {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+
+    .marquee__track {
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .marquee__track[aria-hidden='true'] {
+      display: none;
+    }
+  }
+</style>

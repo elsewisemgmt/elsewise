@@ -1,0 +1,56 @@
+---
+// Props: number (optional figure box), class. Slots: default = label box, "icon" = icon box. Bordered chip.
+interface Props {
+  number?: string | number;
+  class?: string;
+}
+
+const { number, class: className } = Astro.props;
+const hasIcon = Astro.slots.has('icon');
+const hasLabel = Astro.slots.has('default');
+---
+
+<span class:list={['pill', className]}>
+  {number !== undefined && <span class="pill__box">{number}</span>}
+  {hasIcon && (
+    <span class="pill__box" aria-hidden="true">
+      <slot name="icon" />
+    </span>
+  )}
+  {hasLabel && (
+    <span class="pill__box pill__box--label">
+      <slot />
+    </span>
+  )}
+</span>
+
+<style>
+  .pill {
+    display: inline-flex;
+    align-items: stretch;
+    min-height: 2.5rem;
+    border: 0.5px solid var(--line-strong);
+    border-radius: var(--radius-pill);
+    color: var(--ink-muted);
+  }
+
+  .pill__box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 3.25rem;
+    padding: 0 calc(var(--gap) * 0.5);
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .pill__box + .pill__box {
+    border-left: 0.5px solid var(--line-strong);
+  }
+
+  .pill__box--label {
+    padding: 0 var(--padding-mini);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+</style>

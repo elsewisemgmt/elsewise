@@ -1,0 +1,41 @@
+---
+// Props: tone surface|raised|deep|accent, theme "alt" (contrast theme), eyebrow, title (*accent* words), id, as, class. Slot: content (max 110rem, centred).
+import AccentText from './AccentText.astro';
+import Eyebrow from './Eyebrow.astro';
+
+interface Props {
+  tone?: 'surface' | 'raised' | 'deep' | 'accent';
+  theme?: 'alt';
+  eyebrow?: string;
+  title?: string;
+  id?: string;
+  'as'?: 'section' | 'div' | 'article' | 'aside';
+  class?: string;
+}
+
+const { tone = 'surface', theme, eyebrow, title, id, class: className } = Astro.props;
+const Tag = Astro.props.as ?? 'section';
+const titleId = id && title ? `${id}-title` : undefined;
+---
+
+<Tag
+  id={id}
+  class:list={['section', className]}
+  data-tone={tone}
+  data-theme={theme}
+  aria-labelledby={Tag === 'section' ? titleId : undefined}
+>
+  <div class="section__inner">
+    {(eyebrow || title) && (
+      <div class="title-block">
+        {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+        {title && (
+          <h2 id={titleId} class="t-title-lg">
+            <AccentText text={title} />
+          </h2>
+        )}
+      </div>
+    )}
+    <slot />
+  </div>
+</Tag>

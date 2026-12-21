@@ -525,3 +525,20 @@ below the roster, each linking to its full page. That means About in brief (intr
 line plus "More about Elsewise →"), a partners logo strip once there are 6+
 partners, and the contact email. Reuse the existing About page Keystatic entry so
 nothing is entered twice. Combines well with a Live Dates "Next shows" strip.
+
+## Colour schemes
+
+The site ships with six colour schemes. Mono is the one in use.
+
+- **Paddock**: deep olive green with electric lime.
+- **Canal**: dark teal with warm yellow.
+- **Oxblood**: dark red-brown with pale blue.
+- **Ultramarine**: deep navy with orange.
+- **Concrete**: light stone grey with cobalt blue.
+- **Mono**: near-black with off-white, no colour accent.
+
+**Switching the scheme:** change `DEFAULT_SCHEME` in `src/lib/schemes.ts` (for example to `'canal'`), then rebuild. That file is also the list of scheme ids and names.
+
+**Where the colours live:** `src/styles/global.css`, in one `[data-scheme="…"]` block per scheme. Each block sets the semantic tokens `--surface`, `--surface-raised`, `--surface-deep`, `--ink`, `--ink-muted`, `--accent`, `--on-accent`, `--accent-text`, `--line` and `--line-strong`. Below them, each scheme has a `[data-theme="alt"]` block: the contrast variant used by sections marked `theme="alt"` (such as About). Components only use these tokens, so nothing else needs editing. The footer strip uses the scheme's accent, and the focus ring (`--focus`) follows the scheme too.
+
+**Adding a scheme:** copy an existing block (and its alt block) in `global.css`, rename it to `[data-scheme="yourname"]`, change the values, and add `{ id: 'yourname', label: 'Yourname' }` to `src/lib/schemes.ts`. Keep text contrast at 4.5:1 or better against its background, and make sure `--on-accent` text is readable on `--accent` fills.

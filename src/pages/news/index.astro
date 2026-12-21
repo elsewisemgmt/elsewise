@@ -1,93 +1,70 @@
 ---
-import { Picture } from 'astro:assets';
+import { getEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import LatestPost from '../../components/news/LatestPost.astro';
+import { formatDate, sourceHost } from '../../components/news/format';
+import HighlightTable from '../../components/pd/HighlightTable.astro';
+import ImpactHeading from '../../components/pd/ImpactHeading.astro';
+import Section from '../../components/pd/Section.astro';
 import { getPublishedNews } from '../../lib/news';
 import { getSeo } from '../../lib/site';
 
 const posts = await getPublishedNews();
 const seo = await getSeo();
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-});
+const artistNames = async (post: (typeof posts)[number]) =>
+  (await Promise.all(post.data.relatedArtists.map((ref) => getEntry(ref))))
+    .filter((artist) => artist !== undefined)
+    .map((artist) => artist.data.name);
+
+const [latest, ...rest] = posts;
+const latestArtists = latest ? await artistNames(latest) : [];
+const rows = await Promise.all(
+  rest.map(async (post) => ({
+    cells: [
+      post.data.draft ? `${formatDate(post.data.date)} · Draft` : formatDate(post.data.date),
+      post.data.title,
+      (await artistNames(post)).join(', '),
+      sourceHost(post.data.externalUrl),
+      '↗',
+    ],
+    href: post.data.externalUrl ?? `/news/${post.id}/`,
+  })),
+);
 ---
 
 <BaseLayout title="News" description={seo.news}>
-  <section class="news page">
-    <h1>News</h1>
+  <Section>
+    <ImpactHeading as="h1" size="impact-reg" text="News" />
 
-    <ul class="news__list" data-reveal-group>
-      {
-        posts.map((post) => (
-          <li class="news__item" data-reveal>
-            <a href={post.data.externalUrl ?? `/news/${post.id}/`}>
-              <Picture
-                src={post.data.coverImage.src}
-                alt={post.data.coverImage.alt}
-                formats={['avif', 'webp']}
-                widths={[400, 810, 980, 1320]}
-                sizes="(min-width: 1344px) 402px, (min-width: 1081px) calc((100vw - 2 * clamp(1.25rem, 0.5rem + 3vw, 4rem) - 40px) / 3), (min-width: 720px) calc((100vw - 2 * clamp(1.25rem, 0.5rem + 3vw, 4rem) - 20px) / 2), calc(100vw - 2 * clamp(1.25rem, 0.5rem + 3vw, 4rem))"
-                loading="lazy"
-              />
-              <p class="label">
-                <time datetime={post.data.date.toISOString()}>
-                  {dateFormat.format(post.data.date)}
-                </time>
-                {post.data.draft && ' · Draft'}
-                {post.data.externalUrl && ' · External'}
-              </p>
-              <h2>{post.data.title}</h2>
-              <p class="news__excerpt">{post.data.excerpt}</p>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-  </section>
+    {
+      latest ? (
+        <div class="news__latest">
+          <LatestPost post={latest} artistNames={latestArtists} />
+        </div>
+      ) : (
+        <p class="t-body news__empty">No news yet.</p>
+      )
+    }
+  </Section>
+
+  {
+    rows.length > 0 && (
+      <Section tone="deep">
+        <HighlightTable
+          label="More news"
+          columns={['Date', 'Title', 'Artist', 'Source', '']}
+          template="minmax(0, 1.2fr) minmax(0, 3fr) minmax(0, 1.5fr) minmax(0, 1.5fr) 2rem"
+          rows={rows}
+        />
+      </Section>
+    )
+  }
 </BaseLayout>
 
 <style>
-  .news {
-    padding-block: var(--space-xl);
-  }
-
-  .news h1 {
-    font-size: var(--text-2xl);
-  }
-
-  .news__list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
-    gap: var(--space-xl) var(--space-md);
-    margin-block-start: var(--space-lg);
-    padding: 0;
-    list-style: none;
-  }
-
-  .news__item a {
-    display: block;
-    text-decoration: none;
-    color: inherit;
-  }
-
-  .news__item h2 {
-    font-size: var(--text-lg);
-    margin-block-start: var(--space-2xs);
-  }
-
-  .news__item :global(img) {
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    width: 100%;
-    margin-block-end: var(--space-sm);
-    background: var(--color-surface);
-  }
-
-  .news__excerpt {
-    color: var(--color-ink-muted);
-    font-size: 0.875rem;
-    margin-block-start: var(--space-xs);
+  .news__latest,
+  .news__empty {
+    margin-top: var(--padding-med);
   }
 </style>

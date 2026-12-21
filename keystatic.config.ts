@@ -460,6 +460,16 @@ export default config({
           description: 'The small heading above the list of artists.',
           validation: { isRequired: true },
         }),
+        aboutBody: fields.text({
+          label: 'About text (homepage)',
+          description: 'Shown under the About intro on the homepage.',
+          multiline: true,
+        }),
+        tickerEnabled: fields.checkbox({
+          label: 'Show partner ticker',
+          description: 'Scrolls the partner logos from the About page on the homepage. Hidden when there are no partners.',
+          defaultValue: true,
+        }),
       },
     }),
 

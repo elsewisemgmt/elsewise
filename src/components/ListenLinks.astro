@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import Button from './pd/Button.astro';
 import PlatformIcon, { type Platform } from './PlatformIcon.astro';
 
 interface Props {
@@ -27,10 +28,9 @@ const entries = LISTEN_LABELS.flatMap(([key, text]) => {
       <ul>
         {entries.map(({ key, text, href }) => (
           <li>
-            <a href={href} rel="me noopener" data-platform={key}>
-              <PlatformIcon platform={key} />
-              <span>{text}</span>
-            </a>
+            <Button href={href} label={text} variant="tertiary" rel="me noopener" data-platform={key}>
+              <PlatformIcon platform={key} slot="icon" />
+            </Button>
           </li>
         ))}
       </ul>
@@ -42,53 +42,23 @@ const entries = LISTEN_LABELS.flatMap(([key, text]) => {
   .listen-links ul {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-xs);
+    gap: calc(var(--gap) * 0.5);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .listen-links li {
-    flex: 1 1 calc(50% - var(--space-xs));
-    min-inline-size: 0;
+  .listen-links :global(.btn__icon) {
+    width: 1.25rem;
+    height: 1.25rem;
   }
 
-  @media (min-width: 40rem) {
-    .listen-links li {
-      flex: 0 0 auto;
-    }
+  .listen-links :global(.btn__icon svg) {
+    width: 1.25rem;
+    height: 1.25rem;
   }
 
-  .listen-links a {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-xs);
-    min-block-size: 44px;
-    padding-inline: 1rem;
-    border: 1px solid var(--color-rule);
-    font-size: var(--text-sm);
-    font-weight: 500;
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
-    text-decoration: none;
-    color: var(--color-ink);
-    transition:
-      background-color var(--duration-fast) var(--ease),
-      border-color var(--duration-fast) var(--ease);
-  }
-
-  .listen-links a :global(.platform-icon) {
-    font-size: 1.25em;
-  }
-
-  .listen-links a:hover {
-    background-color: var(--color-surface);
-    border-color: var(--color-ink);
-  }
-
-  .listen-links a:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
+  .listen-links :global(.btn:hover .btn__icon svg) {
+    transform: none;
   }
 </style>

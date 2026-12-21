@@ -1,0 +1,64 @@
+---
+// Props: title (*accent* words), body, eyebrow, icon (default true), as (heading level), action {label, href, variant}, class. Slot "icon" replaces the default mark.
+import AccentText from './AccentText.astro';
+import Button from './Button.astro';
+import Eyebrow from './Eyebrow.astro';
+
+interface Props {
+  title: string;
+  body?: string;
+  eyebrow?: string;
+  icon?: boolean;
+  'as'?: 'h2' | 'h3' | 'h4';
+  action?: { label: string; href: string; variant?: 'primary' | 'tertiary' };
+  class?: string;
+}
+
+const { title, body, eyebrow, icon = true, action, class: className } = Astro.props;
+const Heading = Astro.props.as ?? 'h3';
+---
+
+<div class:list={['callout', className]}>
+  {icon && (
+    <div class="callout__icon" aria-hidden="true">
+      <slot name="icon">
+        <svg viewBox="0 0 56 56" fill="none"><path d="M28 2C30 18 38 26 54 28C38 30 30 38 28 54C26 38 18 30 2 28C18 26 26 18 28 2Z" stroke="currentColor" stroke-width="2" /></svg>
+      </slot>
+    </div>
+  )}
+  <div class="callout__text">
+    {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+    <Heading class="t-title-reg"><AccentText text={title} /></Heading>
+    {body && <p class="t-body">{body}</p>}
+  </div>
+  {action && <Button href={action.href} label={action.label} variant={action.variant} />}
+</div>
+
+<style>
+  .callout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--gap) * 2);
+    text-align: center;
+  }
+
+  .callout__icon {
+    display: flex;
+    width: 3.5rem;
+    height: 3.5rem;
+    color: var(--accent-text);
+  }
+
+  .callout__text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--gap);
+    max-width: 32.5rem;
+  }
+
+  .callout__text p {
+    color: var(--ink-muted);
+  }
+</style>

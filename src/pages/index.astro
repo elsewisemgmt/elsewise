@@ -2,127 +2,163 @@
 import { getCollection, getEntry } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ArtistCard from '../components/ArtistCard.astro';
-import FeaturedCarousel from '../components/FeaturedCarousel.astro';
-import { composeSlides } from '../lib/carousel';
+import HeroRotation from '../components/home/HeroRotation.astro';
+import PartnerTicker from '../components/home/PartnerTicker.astro';
+import NewsCard from '../components/NewsCard.astro';
+import Button from '../components/pd/Button.astro';
+import ContactSection from '../components/pd/ContactSection.astro';
+import Eyebrow from '../components/pd/Eyebrow.astro';
+import ImpactHeading from '../components/pd/ImpactHeading.astro';
+import Section from '../components/pd/Section.astro';
 import { getPublishedNews } from '../lib/news';
-import { getSeo } from '../lib/site';
+import { getSeo, getSiteSettings } from '../lib/site';
 
 const artists = (await getCollection('artists'))
   .filter((artist) => artist.data.status !== 'archived')
   .sort((a, b) => a.data.name.localeCompare(b.data.name, undefined, { sensitivity: 'base' }));
 
-const posts = await getPublishedNews();
+const latestNews = (await getPublishedNews()).slice(0, 3);
 
 const home = (await getEntry('pageHome', 'home'))?.data;
 if (!home) throw new Error('Missing src/content/pages/home.yaml');
+const about = (await getEntry('pageAbout', 'about'))?.data;
+if (!about) throw new Error('Missing src/content/pages/about.mdoc');
 const seo = await getSeo();
-
-/*
- * The plate at the top of the roster mixes the latest news with the featured
- * artists. If there is neither, the first artist A-Z leads alone, so the page
- * always opens on a photograph rather than on a paragraph.
- */
-const featured = artists.filter((artist) => artist.data.featured);
-const { slides, pool } = composeSlides(posts, featured, artists[0]);
-
-/*
- * The grid below shows the whole roster, featured artists included. A promoter
- * checking who is on the books should be able to see everyone at once rather
- * than waiting for the plate to cycle round.
- */
-const roster = artists;
+const { contactEmail } = await getSiteSettings();
+const partners = home.tickerEnabled ? about.partners : [];
 ---
 
 <BaseLayout title="Elsewise" description={seo.home}>
-  <section class="masthead page">
-    <p class="label masthead__eyebrow">{home.eyebrow}</p>
-    <h1 class="masthead__title">{home.headline}</h1>
+  <section class="section hero" data-tone="surface">
+    <div class="section__inner hero__inner">
+      <div class="hero__text">
+        <Eyebrow large>{home.eyebrow}</Eyebrow>
+        <ImpactHeading as="h1" size="impact-lg" text={home.headline} class="hero__title" />
+        <Button href="#roster" label="See the roster" />
+      </div>
+      <HeroRotation artists={artists} />
+    </div>
   </section>
 
   {
-    slides.length > 0 && (
-      <div class="page roster__lead">
-        <FeaturedCarousel slides={slides} pool={pool} />
-      </div>
+    artists.length > 0 && (
+      <Section id="roster" title={home.rosterHeading}>
+        <div class="grid grid--roster">
+          {artists.map((artist) => (
+            <ArtistCard artist={artist} />
+          ))}
+        </div>
+      </Section>
     )
   }
 
   {
-    roster.length > 0 && (
-      <section class="page roster__rest" aria-labelledby="roster-heading">
-        <hr class="rule" data-reveal />
-        <h2 id="roster-heading" class="label roster__label">{home.rosterHeading}</h2>
-        <div class="roster__grid" data-reveal-group>
-          {roster.map((artist) => (
-            <ArtistCard artist={artist} />
+    latestNews.length > 0 && (
+      <Section id="news" tone="deep" title="News">
+        <div class="grid grid--roster">
+          {latestNews.map((post) => (
+            <NewsCard post={post} />
           ))}
         </div>
-      </section>
+        <div class="section-action">
+          <Button href="/news/" label="All news" variant="tertiary" />
+        </div>
+      </Section>
     )
   }
+
+  <Section id="about" theme="alt" title="About" class="section--screen">
+    <p class="t-body-lg about__intro">{about.intro}</p>
+    {home.aboutBody && <p class="t-body about__body">{home.aboutBody}</p>}
+    <div class="section-action">
+      <Button href="/about/" label="More about us" variant="tertiary" />
+    </div>
+    {
+      partners.length > 0 && (
+        <div class="about__ticker">
+          <PartnerTicker partners={partners} />
+        </div>
+      )
+    }
+  </Section>
+
+  <ContactSection email={contactEmail} label={about.contactLabel} />
 </BaseLayout>
 
 <style>
-  .masthead {
-    padding-block: var(--space-lg) var(--space-md);
+  .hero {
+    display: flex;
+    align-items: flex-end;
+    min-height: calc(100svh - 5rem);
   }
 
-  /*
-   * A masthead, not a hero headline. It stays type-led but yields the first
-   * screen to the lead photograph — the page is meant to read as a photo book,
-   * and a photo book opens on a plate rather than on a statement.
-   */
-  .masthead__title {
-    font-size: var(--text-2xl);
-    max-width: 20ch;
-    margin-block-start: var(--space-xs);
+  .hero__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--padding-med);
   }
 
-  /*
-   * A short opening sequence on load: the eyebrow, then the line. Runs once,
-   * ends visible, and is pure CSS so it never depends on JS having loaded.
-   */
-  @media (prefers-reduced-motion: no-preference) {
-    .masthead__eyebrow,
-    .masthead__title {
-      animation: masthead-rise 760ms var(--ease) both;
+  .hero__text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(var(--gap) * 1.5);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  @media (min-width: 992px) {
+    .hero__inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.76fr);
+      align-items: center;
+      gap: var(--padding-med);
     }
 
-    .masthead__title {
-      animation-delay: 110ms;
+    .hero {
+      align-items: center;
+      padding-block: var(--padding-med);
+    }
+
+    /* Frame height = viewport minus nav (5rem), hero padding (2 x 3rem) and the control row (4rem), so the whole hero fits the first screen. */
+    .hero__inner :global(.rotation) {
+      justify-self: end;
+      width: calc(min(44rem, 100svh - 15rem) * 0.8);
+      max-width: 100%;
+    }
+
+    .hero :global(.hero__title) {
+      font-size: clamp(3.25rem, 5.2vw, 6.5rem);
     }
   }
 
-  @keyframes masthead-rise {
-    from {
-      opacity: 0;
-      transform: translateY(var(--reveal-shift));
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
+  .hero :global(.hero__title) {
+    max-width: 100%;
+    overflow-wrap: normal;
+    hyphens: none;
   }
 
-  .roster__rest {
-    margin-block-start: var(--space-xl);
+  .section-action {
+    margin-top: var(--padding-med);
   }
 
-  .roster__label {
-    margin-block-start: var(--space-md);
+  .about__intro {
+    max-width: 65ch;
   }
 
-  .roster__grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(13.75rem, 100%), 1fr));
-    gap: var(--space-xl) var(--space-md);
-    margin-block-start: var(--space-lg);
+  .about__body {
+    max-width: 60ch;
+    margin: var(--padding-small) 0 0;
   }
 
-  @media (max-width: 40rem) {
-    .roster__grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-md) var(--space-sm);
-    }
+  /* Full-bleed: break out of the section's inline padding and the content max width. */
+  .about__ticker {
+    width: 100vw;
+    margin: var(--padding-med) 0 0 calc(50% - 50vw);
+  }
+
+  :global(#about) {
+    overflow-x: clip;
   }
 </style>

@@ -1,0 +1,137 @@
+---
+// Props: partners (the About page partners: name, logo, url, keepColours). Full-bleed logo marquee in the Marquee style; renders nothing without partners. Logos are one-colour (ink) unless keepColours.
+import { getImage, Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  partners: CollectionEntry<'pageAbout'>['data']['partners'];
+}
+
+const { partners } = Astro.props;
+
+const items = await Promise.all(
+  partners.map(async (partner) => ({
+    ...partner,
+    mask: partner.keepColours ? undefined : (await getImage({ src: partner.logo, height: 96 })).src,
+    ratio: partner.logo.width / partner.logo.height,
+  })),
+);
+---
+
+{
+  items.length > 0 && (
+    <div class="ticker" aria-label="Partners" role="group">
+      {[0, 1].map((copy) => (
+        <ul class="ticker__track" aria-hidden={copy ? 'true' : undefined} inert={copy ? true : undefined}>
+          {items.map((partner) => {
+            const logo = partner.mask ? (
+              <span
+                class="ticker__logo"
+                role="img"
+                aria-label={partner.name}
+                style={`--ratio: ${partner.ratio}; --logo: url(${partner.mask})`}
+              />
+            ) : (
+              <Image src={partner.logo} alt={partner.name} height={96} loading="lazy" class="ticker__logo ticker__logo--original" />
+            );
+            return (
+              <li class="ticker__item">
+                {partner.url ? (
+                  <a href={partner.url} target="_blank" rel="noopener noreferrer">
+                    {logo}
+                  </a>
+                ) : (
+                  logo
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ))}
+    </div>
+  )
+}
+
+<style>
+  .ticker {
+    display: flex;
+    width: 100%;
+    overflow: clip;
+    -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0), rgb(0 0 0) 7.5%, rgb(0 0 0) 92.5%, rgb(0 0 0 / 0));
+    mask-image: linear-gradient(90deg, rgb(0 0 0 / 0), rgb(0 0 0) 7.5%, rgb(0 0 0) 92.5%, rgb(0 0 0 / 0));
+  }
+
+  .ticker__track {
+    display: flex;
+    flex: 0 0 auto;
+    justify-content: space-around;
+    min-width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    animation: ticker-left var(--duration-marquee) var(--ease-linear) infinite;
+  }
+
+  .ticker:hover .ticker__track {
+    animation-play-state: paused;
+  }
+
+  .ticker__item {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    padding-right: var(--padding-large);
+  }
+
+  .ticker__item a {
+    display: block;
+    border-radius: var(--radius-btn);
+  }
+
+  .ticker__logo {
+    display: block;
+    height: 3rem;
+    width: auto;
+    opacity: 0.75;
+    transition: opacity var(--duration-default) var(--ease-default);
+  }
+
+  span.ticker__logo {
+    aspect-ratio: var(--ratio);
+    background: var(--ink);
+    -webkit-mask: var(--logo) center / contain no-repeat;
+    mask: var(--logo) center / contain no-repeat;
+  }
+
+  a:hover > .ticker__logo,
+  a:focus-visible > .ticker__logo {
+    opacity: 1;
+  }
+
+  @keyframes ticker-left {
+    from { transform: translateX(0); }
+    to { transform: translateX(-100%); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ticker {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+
+    .ticker__track {
+      flex-wrap: wrap;
+      gap: var(--gap) 0;
+      min-width: 0;
+      animation: none;
+    }
+
+    .ticker__track[aria-hidden='true'] {
+      display: none;
+    }
+
+    .ticker__logo {
+      transition: none;
+    }
+  }
+</style>

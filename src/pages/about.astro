@@ -2,6 +2,11 @@
 import { getCollection, getEntry, render } from 'astro:content';
 import { Image, Picture } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import ContactSection from '../components/pd/ContactSection.astro';
+import Eyebrow from '../components/pd/Eyebrow.astro';
+import HighlightTable from '../components/pd/HighlightTable.astro';
+import ImpactHeading from '../components/pd/ImpactHeading.astro';
+import Section from '../components/pd/Section.astro';
 import { inlineEmphasis } from '../lib/text';
 import { getSeo, getSiteSettings } from '../lib/site';
 
@@ -18,8 +23,11 @@ const { intro, teamHeading, team, partnersHeading, partners, contactLabel } = pa
 const { contactEmail } = await getSiteSettings();
 const seo = await getSeo();
 
-// One person reads as a founder note; two or more become a grid of cards.
-const multiple = team.length > 1;
+const rosterRows = artists.map((artist) => ({
+  cells: [artist.data.name, artist.data.genres.join(', ')],
+  href: `/artists/${artist.id}/`,
+}));
+
 const paragraphs = (bio: string) =>
   bio
     .split(/\n\s*\n/)
@@ -28,169 +36,166 @@ const paragraphs = (bio: string) =>
 ---
 
 <BaseLayout title="About" description={seo.about}>
-  <section class="about page">
-    <h1>About</h1>
-    <div class="about__grid">
-      <div class="about__body stack">
-        <p class="about__lead">{intro}</p>
+  <Section>
+    <ImpactHeading as="h1" size="impact-reg" text="About" />
+    <div class="about__intro">
+      <p class="t-body-lg">{intro}</p>
+      <div class="about__body t-body">
         <Content />
-        <section class:list={['about__team', { 'about__team--multiple': multiple }]}>
-          <h2 class="label">{teamHeading}</h2>
-          <div class="about__team-list">
-            {
-              team.map((member) => (
-                <article class="about__member">
-                  <figure class="about__portrait">
-                    <Picture
-                      src={member.photo}
-                      alt={member.photoAlt}
-                      formats={['avif', 'webp']}
-                      widths={[320, 480, 640, 900]}
-                      sizes={
-                        multiple
-                          ? '(min-width: 40rem) 18rem, min(100vw, 20rem)'
-                          : '(min-width: 40rem) 14rem, min(100vw, 20rem)'
-                      }
-                      loading="lazy"
-                    />
-                    {member.photoCredit && (
-                      <figcaption class="credit">Photo: {member.photoCredit}</figcaption>
-                    )}
-                  </figure>
-                  <div class="about__member-text">
-                    {multiple && (
-                      <h3 class="about__member-name">
-                        {member.name}
-                        {member.role && (
-                          <span class="about__member-role">{member.role}</span>
-                        )}
-                      </h3>
-                    )}
-                    <div class="about__bio">
-                      {paragraphs(member.bio).map((paragraph) => (
-                        <p set:html={paragraph} />
-                      ))}
-                    </div>
-                  </div>
-                </article>
-              ))
-            }
-          </div>
-        </section>
-        {
-          partners.length > 0 && (
-            <section class="about__partners">
-              <h2 class="label">{partnersHeading}</h2>
-              <ul class="about__partner-list">
-                {partners.map((partner) => {
-                  const logo = (
-                    <Image
-                      src={partner.logo}
-                      alt={partner.name}
-                      title={partner.name}
-                      height={96}
-                      loading="lazy"
-                      class:list={[
-                        'about__partner-logo',
-                        { 'about__partner-logo--original': partner.keepColours },
-                      ]}
-                    />
-                  );
-                  return (
-                    <li class="about__partner">
-                      {partner.url ? (
-                        <a href={partner.url} target="_blank" rel="noopener noreferrer">
-                          {logo}
-                        </a>
-                      ) : (
-                        <span class="about__partner-cell">{logo}</span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )
-        }
       </div>
-      <aside class="about__aside" aria-label="Roster and contact">
-        <section class="about__block">
-          <h2 class="label">Roster</h2>
-          <ul class="about__roster">
-            {
-              artists.map((artist) => (
-                <li>
-                  <a href={`/artists/${artist.id}/`}>{artist.data.name}</a>
-                </li>
-              ))
-            }
-          </ul>
-        </section>
-        <section class="about__block">
-          <h2 class="label">Contact</h2>
-          <p>{contactLabel}</p>
-          <p>
-            <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
-          </p>
-        </section>
-      </aside>
     </div>
-  </section>
+  </Section>
+
+  <Section tone="raised" eyebrow={teamHeading}>
+    <div class="about__team">
+      {
+        team.map((member) => (
+          <article class="about__member">
+            <figure class="about__portrait">
+              <Picture
+                src={member.photo}
+                alt={member.photoAlt}
+                formats={['avif', 'webp']}
+                widths={[320, 480, 640, 900]}
+                sizes="(min-width: 48rem) 20rem, calc(100vw - 2 * var(--padding-container))"
+                loading="lazy"
+              />
+              {member.photoCredit && (
+                <figcaption class="t-citation">Photo: {member.photoCredit}</figcaption>
+              )}
+            </figure>
+            <div class="about__member-text">
+              {member.role && <Eyebrow>{member.role}</Eyebrow>}
+              <h3 class="t-title-reg">{member.name}</h3>
+              <div class="about__bio t-body">
+                {paragraphs(member.bio).map((paragraph) => (
+                  <p set:html={paragraph} />
+                ))}
+              </div>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </Section>
+
+  {
+    rosterRows.length > 0 && (
+      <Section tone="deep" eyebrow="Roster">
+        <HighlightTable
+          class="about__roster"
+          label="Roster"
+          template="minmax(0, 1fr) minmax(0, 1fr)"
+          rows={rosterRows}
+        />
+      </Section>
+    )
+  }
+
+  {
+    partners.length > 0 && (
+      <Section eyebrow={partnersHeading}>
+        <ul class="about__partner-list">
+          {partners.map((partner) => {
+            const logo = (
+              <Image
+                src={partner.logo}
+                alt={partner.name}
+                title={partner.name}
+                height={96}
+                loading="lazy"
+                class:list={[
+                  'about__partner-logo',
+                  { 'about__partner-logo--original': partner.keepColours },
+                ]}
+              />
+            );
+            return (
+              <li class="about__partner">
+                {partner.url ? (
+                  <a href={partner.url} target="_blank" rel="noopener noreferrer">
+                    {logo}
+                  </a>
+                ) : (
+                  <span class="about__partner-cell">{logo}</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </Section>
+    )
+  }
+
+  <ContactSection email={contactEmail} label={contactLabel} />
 </BaseLayout>
 
 <style>
-  .about {
-    padding-block: var(--space-xl);
-  }
-
-  .about h1 {
-    font-size: var(--text-2xl);
-  }
-
-  .about__grid {
+  .about__intro {
     display: grid;
-    gap: var(--space-xl);
-    margin-block-start: var(--space-lg);
-  }
-
-  .about__body {
+    gap: var(--padding-med);
     max-width: 65ch;
+    margin-top: var(--padding-med);
   }
 
-  .about__aside {
-    display: grid;
-    gap: var(--space-lg);
-    align-content: start;
+  .about__intro p,
+  .about__bio p {
+    margin: 0;
+  }
+
+  .about__body :global(* + *),
+  .about__bio > * + * {
+    margin-top: 1em;
+  }
+
+  .about__roster :global(.row) {
+    padding-inline: 0;
   }
 
   .about__team {
-    margin-block-start: var(--space-xl);
-  }
-
-  .about__team h2 {
-    margin: 0 0 var(--space-sm);
-  }
-
-  .about__team-list {
     display: grid;
-    gap: var(--space-xl) var(--space-lg);
+    gap: var(--padding-med) var(--gap);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   }
 
-  .about__partners {
-    margin-block-start: var(--space-xl);
+  .about__member {
+    display: grid;
+    gap: var(--gap);
+    align-content: start;
+    max-width: 65ch;
   }
 
-  .about__partners h2 {
-    margin: 0 0 var(--space-sm);
+  .about__portrait {
+    margin: 0;
+  }
+
+  .about__portrait :global(img) {
+    display: block;
+    width: 100%;
+    max-width: 20rem;
+    height: auto;
+    border-radius: var(--radius-small);
+  }
+
+  .about__portrait figcaption {
+    margin-top: calc(var(--gap) * 0.5);
+    color: var(--ink-muted);
+  }
+
+  .about__member-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(var(--gap) * 0.6);
   }
 
   .about__partner-list {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-sm);
-    list-style: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap);
     margin: 0;
     padding: 0;
+    list-style: none;
   }
 
   .about__partner a,
@@ -198,21 +203,23 @@ const paragraphs = (bio: string) =>
     display: flex;
     align-items: center;
     justify-content: center;
-    block-size: 3.5rem;
-    padding: var(--space-xs);
+    block-size: 4.5rem;
+    padding: calc(var(--gap) * 0.5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-small);
   }
 
-  /* White by default so mixed logos sit together; opt out per partner. */
-  .about__partners :global(.about__partner-logo) {
+  /* Single-colour by default so mixed logos sit together; opt out per partner. */
+  .about__partner :global(.about__partner-logo) {
     inline-size: 100%;
     block-size: 100%;
     object-fit: contain;
     filter: brightness(0) invert(1);
     opacity: 0.65;
-    transition: opacity var(--duration) var(--ease);
+    transition: opacity var(--duration-default) var(--ease-default);
   }
 
-  .about__partners :global(.about__partner-logo--original) {
+  .about__partner :global(.about__partner-logo--original) {
     filter: none;
   }
 
@@ -221,131 +228,15 @@ const paragraphs = (bio: string) =>
     opacity: 1;
   }
 
-  .about__member {
-    display: grid;
-    gap: var(--space-md);
-    align-content: start;
-  }
-
-  .about__portrait {
-    margin: 0;
-    max-inline-size: 20rem;
-  }
-
-  .about__portrait :global(img) {
-    display: block;
-    inline-size: 100%;
-    block-size: auto;
-  }
-
-  .about__member-name {
-    font-size: var(--text-base);
-    margin-block-end: var(--space-xs);
-  }
-
-  .about__member-role {
-    display: block;
-    font-size: var(--text-sm);
-    font-weight: 400;
-    color: var(--color-ink-muted);
-  }
-
-  /* One step below the main About text (--text-base). */
-  .about__bio {
-    font-size: var(--text-sm);
-  }
-
-  .about__bio p {
-    margin: 0;
-  }
-
-  .about__bio p + p {
-    margin-block-start: var(--space-sm);
-  }
-
-  .about__block p {
-    margin: 0;
-  }
-
-  .about__block h2 {
-    margin: 0 0 var(--space-xs);
-  }
-
-  .about__block .label + p {
-    margin-block-start: 0;
-  }
-
-  .about__roster {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  .about__roster a,
-  .about__block a {
-    text-decoration: none;
-  }
-
-  .about__block a {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: 2.75rem;
-  }
-
-  .about__roster a {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    border-block-end: 1px solid var(--color-rule);
-  }
-
-  .about__roster a:hover,
-  .about__roster a:focus-visible,
-  .about__block p a:hover,
-  .about__block p a:focus-visible {
-    color: var(--color-accent);
-    text-decoration: underline;
-    text-underline-offset: 0.25em;
-  }
-
-  @media (min-width: 40rem) {
-    .about__team:not(.about__team--multiple) .about__member {
-      grid-template-columns: 14rem minmax(0, 1fr);
-      gap: var(--space-lg);
-      align-items: start;
-    }
-
-    .about__team--multiple .about__team-list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .about__portrait {
-      max-inline-size: none;
-    }
-
+  @media (min-width: 48rem) {
     .about__partner-list {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
 
-  @media (min-width: 64rem) {
+  @media (min-width: 62rem) {
     .about__partner-list {
       grid-template-columns: repeat(5, minmax(0, 1fr));
     }
-
-    .about__grid {
-      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-      gap: var(--space-2xl);
-      align-items: start;
-    }
-
-    .about__roster a {
-      min-height: 0;
-      padding-block: var(--space-xs);
-    }
-  }
-
-  .about__lead {
-    font-size: var(--text-lg);
   }
 </style>

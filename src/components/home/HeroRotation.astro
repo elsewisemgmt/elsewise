@@ -1,0 +1,240 @@
+---
+// Props: artists (active artists, A–Z). Hero photo frame that rotates through every artist for equal time. Server output is the first artist only, static; scripts/hero-rotation.ts shuffles and runs it.
+import { Picture } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  artists: CollectionEntry<'artists'>[];
+}
+
+const { artists } = Astro.props;
+
+/*
+ * The frame is a 4:5 box: full width below 992px (capped at 34rem), 42% of
+ * the content box beside the headline from 992px. The content box is the
+ * viewport minus the container padding (1.25rem, 2.5rem from 768px) on both
+ * sides, capped at 110rem. Widths reach 2x the widest frame (~690px).
+ */
+const sizes = [
+  '(min-width: 992px) calc((min(100vw, 110rem) - 5rem) * 0.42)',
+  '(min-width: 768px) min(34rem, calc(100vw - 5rem))',
+  'min(34rem, calc(100vw - 2.5rem))',
+].join(', ');
+const widths = [480, 720, 960, 1280];
+---
+
+{
+  artists.length > 0 && (
+    <section class="rotation" data-hero-rotation aria-label="Artists">
+      <div class="rotation__frame" aria-live="off">
+        {artists.map((artist, index) => {
+          const { name, genres, heroImage, imageFocus } = artist.data;
+          return (
+            <div class="rotation__slide" data-slide data-state={index === 0 ? 'active' : undefined} inert={index !== 0}>
+              <Picture
+                src={heroImage.src}
+                alt={heroImage.alt}
+                formats={['avif', 'webp']}
+                widths={widths}
+                sizes={sizes}
+                loading={index === 0 ? 'eager' : 'lazy'}
+                fetchpriority={index === 0 ? 'high' : 'auto'}
+                style={`object-position: ${imageFocus ?? '50% 35%'}`}
+              />
+              <p class="rotation__caption">
+                <a class="rotation__name t-title-reg" href={`/artists/${artist.id}/`}>
+                  {name}
+                </a>
+                <span class="t-eyebrow">{genres.join(' · ')}</span>
+              </p>
+            </div>
+          );
+        })}
+        <button type="button" class="rotation__control" data-rotation-control aria-label="Pause artist rotation" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" data-icon="pause" data-active>
+            <rect x="6" y="5" width="4" height="14" rx="1" />
+            <rect x="14" y="5" width="4" height="14" rx="1" />
+          </svg>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" data-icon="play">
+            <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
+          </svg>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" data-icon="next">
+            <path d="M5 5.5v13a1 1 0 0 0 1.5.86l8-6.5a1 1 0 0 0 0-1.72l-8-6.5A1 1 0 0 0 5 5.5Z" />
+            <rect x="16" y="5" width="3" height="14" rx="1" />
+          </svg>
+        </button>
+      </div>
+    </section>
+  )
+}
+
+<script>
+  import '../../scripts/hero-rotation';
+</script>
+
+<style>
+  .rotation {
+    width: 100%;
+    max-width: 34rem;
+    min-width: 0;
+  }
+
+  .rotation__frame {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: var(--radius-med);
+    background: var(--surface-raised);
+  }
+
+  .rotation__slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    clip-path: circle(0% at 50% 100%);
+    transition: clip-path var(--duration-default) var(--ease-default);
+  }
+
+  .rotation__slide[data-state] {
+    clip-path: circle(150% at 50% 100%);
+  }
+
+  .rotation__slide[data-state='active'] {
+    z-index: 2;
+  }
+
+  .rotation__slide[data-state='leaving'] {
+    z-index: 1;
+  }
+
+  .rotation__slide :global(picture) {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: block;
+  }
+
+  .rotation__slide :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.1);
+    transition: transform var(--duration-default) var(--ease-default);
+  }
+
+  .rotation__slide[data-state='active'] :global(img) {
+    transform: scale(1);
+  }
+
+  /* Paddock card feedback: the image grows inside the fixed frame and an accent ring draws on, for hover and keyboard focus. */
+  .rotation__frame::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    border: 2px solid transparent;
+    border-radius: inherit;
+    pointer-events: none;
+    transition: border-color var(--duration-default) var(--ease-default);
+  }
+
+  .rotation__frame:hover::after,
+  .rotation__frame:has(.rotation__name:focus-visible)::after {
+    border-color: var(--accent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .rotation__frame:hover .rotation__slide[data-state='active'] :global(img),
+    .rotation__frame:has(.rotation__name:focus-visible) .rotation__slide[data-state='active'] :global(img) {
+      transform: scale(1.1);
+    }
+  }
+
+  .rotation__frame[data-static] .rotation__slide,
+  .rotation__frame[data-static] .rotation__slide :global(img) {
+    transition: none;
+  }
+
+  /* The scrim is fixed dark so the caption stays above 4.5:1 on any photo and in every scheme. */
+  .rotation__caption {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: var(--padding-med) var(--padding-small) var(--padding-small);
+    background: linear-gradient(to top, rgb(0 0 0 / 0.85) 0%, rgb(0 0 0 / 0.7) 55%, rgb(0 0 0 / 0) 100%);
+    color: #fff;
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+
+  /* Stretched link: the whole frame is the click target for the active artist. */
+  .rotation__name {
+    color: inherit;
+    line-height: 1.2;
+    text-decoration: none;
+  }
+
+  .rotation__name::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-med);
+  }
+
+  .rotation__name:focus-visible {
+    outline: none;
+  }
+
+  .rotation__name:focus-visible::after {
+    outline: 2px solid var(--focus);
+    outline-offset: -6px;
+  }
+
+  .rotation__control {
+    position: absolute;
+    inset: var(--padding-mini) var(--padding-mini) auto auto;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.55);
+    color: #fff;
+    cursor: pointer;
+    transition: background-color var(--duration-default) var(--ease-default);
+  }
+
+  .rotation__control:hover {
+    background: rgb(0 0 0 / 0.8);
+  }
+
+  .rotation__control[hidden],
+  .rotation__control svg:not([data-active]) {
+    display: none;
+  }
+
+  .rotation__control svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rotation__slide,
+    .rotation__slide :global(img),
+    .rotation__frame::after,
+    .rotation__control {
+      transition: none;
+    }
+
+    .rotation__slide :global(img) {
+      transform: none;
+    }
+  }
+</style>
