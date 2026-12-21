@@ -2,8 +2,10 @@
 import { Picture } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getPublishedNews } from '../../lib/news';
+import { getSeo } from '../../lib/site';
 
 const posts = await getPublishedNews();
+const seo = await getSeo();
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
@@ -12,7 +14,7 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 });
 ---
 
-<BaseLayout title="News" description="News and press from the Elsewise roster.">
+<BaseLayout title="News" description={seo.news}>
   <section class="news page">
     <h1>News</h1>
 

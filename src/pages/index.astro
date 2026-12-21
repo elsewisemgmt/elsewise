@@ -1,16 +1,21 @@
 ---
-import { getCollection } from 'astro:content';
+import { getCollection, getEntry } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ArtistCard from '../components/ArtistCard.astro';
 import FeaturedCarousel from '../components/FeaturedCarousel.astro';
 import { composeSlides } from '../lib/carousel';
 import { getPublishedNews } from '../lib/news';
+import { getSeo } from '../lib/site';
 
 const artists = (await getCollection('artists'))
   .filter((artist) => artist.data.status !== 'archived')
   .sort((a, b) => a.data.name.localeCompare(b.data.name, undefined, { sensitivity: 'base' }));
 
 const posts = await getPublishedNews();
+
+const home = (await getEntry('pageHome', 'home'))?.data;
+if (!home) throw new Error('Missing src/content/pages/home.yaml');
+const seo = await getSeo();
 
 /*
  * The plate at the top of the roster mixes the latest news with the featured
@@ -28,13 +33,10 @@ const { slides, pool } = composeSlides(posts, featured, artists[0]);
 const roster = artists;
 ---
 
-<BaseLayout
-  title="Elsewise"
-  description="Elsewise is a future-forward management agency based in Amsterdam."
->
+<BaseLayout title="Elsewise" description={seo.home}>
   <section class="masthead page">
-    <p class="label masthead__eyebrow">Amsterdam-based Artist Management Agency</p>
-    <h1 class="masthead__title">A home for genre-crossing artists.</h1>
+    <p class="label masthead__eyebrow">{home.eyebrow}</p>
+    <h1 class="masthead__title">{home.headline}</h1>
   </section>
 
   {
@@ -49,7 +51,7 @@ const roster = artists;
     roster.length > 0 && (
       <section class="page roster__rest" aria-labelledby="roster-heading">
         <hr class="rule" data-reveal />
-        <h2 id="roster-heading" class="label roster__label">Roster (A–Z)</h2>
+        <h2 id="roster-heading" class="label roster__label">{home.rosterHeading}</h2>
         <div class="roster__grid" data-reveal-group>
           {roster.map((artist) => (
             <ArtistCard artist={artist} />

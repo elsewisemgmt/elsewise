@@ -202,6 +202,31 @@ replaced; everything else is only filled in if it is empty.
 - To run it locally, use `npm run unfurl` (add `-- --dry-run` to preview
   without writing anything).
 
+### Editing site text
+
+The fixed text on the site lives under **Site** in the Keystatic sidebar. Saving
+commits to `main` and the live site updates in about 2 minutes.
+
+- **About page:** the large intro line, the main text (blank line between
+  paragraphs; bold, italics and links work), the team heading, the people and
+  the line above the email in the Contact block.
+- **Homepage:** the small line above the headline, the headline and the roster
+  heading.
+- **Search & link previews:** the descriptions Google and link previews
+  (WhatsApp, Slack) show for the homepage, About and News pages. Aim for about
+  150 characters.
+- **Site settings:** the contact email (used in the footer and on the About
+  page), the footer text and the footer location.
+
+Team members on the About page: with one person the page shows a single
+portrait with the bio beside it (the founder layout, no name line). With two or
+more it becomes a two-column grid of cards with name, role and bio. Change the
+team heading from "Founder" to e.g. "Team" when more people are added. In a bio,
+leave a blank line between paragraphs and wrap words in `*asterisks*` for italics.
+
+Files are stored in `src/content/pages/` and the schemas are in
+`src/content.config.ts`.
+
 ### Live dates
 
 The schema exists and validates, but **nothing renders it yet**. Entries added

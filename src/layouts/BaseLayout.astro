@@ -7,6 +7,7 @@ import '@fontsource-variable/archivo/wdth.css';
 import '../styles/global.css';
 import { getImage } from 'astro:assets';
 import Logo from '../assets/brand/elsewise-logo.svg';
+import { getSiteSettings } from '../lib/site';
 
 interface ShareImage {
   src: string;
@@ -45,6 +46,7 @@ const shareImage = {
 };
 // Computed at build time (pages are prerendered); each deploy refreshes the year.
 const year = new Date().getFullYear();
+const { contactEmail, footerText, footerLocation } = await getSiteSettings();
 ---
 
 <!doctype html>
@@ -100,8 +102,8 @@ const year = new Date().getFullYear();
 
     <footer class="site-footer page">
       <p class="label">
-        © {year} Elsewise. All rights reserved. · Amsterdam ·{' '}
-        <a href="mailto:info@elsewisemgmt.com">info@elsewisemgmt.com</a>
+        © {year} {footerText} · {footerLocation} ·{' '}
+        <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
       </p>
     </footer>
 

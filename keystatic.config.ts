@@ -1,4 +1,4 @@
-import { config, collection, fields } from '@keystatic/core';
+import { config, collection, fields, singleton } from '@keystatic/core';
 
 /**
  * Image paths are stored relative to the entry file so Astro's `image()`
@@ -50,6 +50,11 @@ const assetRefField = (label: string, description: string) =>
     description: `${description} Either a path in the files bucket (e.g. nova-halle/tech-rider.pdf) or a full URL.`,
   });
 
+const seoDescription =
+  'The text Google and link previews (WhatsApp, Slack and so on) show for this page. Aim for about 150 characters.';
+
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export default config({
   storage: {
     kind: 'github',
@@ -62,6 +67,7 @@ export default config({
       Roster: ['artists'],
       Publishing: ['news'],
       Live: ['liveDates'],
+      Site: ['about', 'homepage', 'seo', 'siteSettings'],
     },
   },
 
@@ -304,6 +310,167 @@ export default config({
         ticketUrl: fields.url({ label: 'Ticket URL' }),
         soldOut: fields.checkbox({ label: 'Sold out', defaultValue: false }),
         festivalName: fields.text({ label: 'Festival name' }),
+      },
+    }),
+  },
+
+  singletons: {
+    about: singleton({
+      label: 'About page',
+      path: 'src/content/pages/about',
+      format: { contentField: 'body' },
+      entryLayout: 'content',
+      schema: {
+        intro: fields.text({
+          label: 'Intro line',
+          description: 'The large opening line at the top of the About page.',
+          multiline: true,
+          validation: { isRequired: true },
+        }),
+        body: fields.markdoc({
+          label: 'Text',
+          description:
+            'The main About text. Leave a blank line between paragraphs. Bold, italics and links are supported.',
+          options: {
+            heading: false,
+            blockquote: false,
+            orderedList: false,
+            unorderedList: false,
+            table: false,
+            divider: false,
+            codeBlock: false,
+            image: false,
+          },
+        }),
+        teamHeading: fields.text({
+          label: 'Team heading',
+          description:
+            'The small heading above the people. Change "Founder" to e.g. "Team" once more people are added.',
+          defaultValue: 'Founder',
+          validation: { isRequired: true },
+        }),
+        team: fields.array(
+          fields.object({
+            name: fields.text({
+              label: 'Name',
+              validation: { isRequired: true },
+            }),
+            role: fields.text({
+              label: 'Role',
+              description:
+                'e.g. Founder. Optional. Only shown when there is more than one person.',
+            }),
+            photo: fields.image({
+              label: 'Photo',
+              description: 'A portrait works best.',
+              ...imageDirectory('about'),
+              validation: { isRequired: true },
+            }),
+            photoAlt: fields.text({
+              label: 'Photo description',
+              description:
+                'Describe the photo for screen readers, e.g. "Portrait of Jane Doe". Required.',
+              validation: { isRequired: true },
+            }),
+            photoCredit: fields.text({
+              label: 'Photographer credit',
+              description:
+                'The photographer\'s name only, e.g. "Jane Doe". "Photo:" is added automatically. Optional.',
+            }),
+            bio: fields.text({
+              label: 'Bio',
+              description:
+                'Leave a blank line between paragraphs. Wrap titles in *asterisks* for italics.',
+              multiline: true,
+              validation: { isRequired: true },
+            }),
+          }),
+          {
+            label: 'People',
+            description:
+              'One person is shown as a single portrait with text beside it. Two or more are shown as a grid of cards.',
+            itemLabel: (props) => props.fields.name.value || 'Person',
+          },
+        ),
+        contactLabel: fields.text({
+          label: 'Contact line',
+          description:
+            'The line above the email address in the Contact block, e.g. "Management enquiries".',
+          defaultValue: 'Management enquiries',
+          validation: { isRequired: true },
+        }),
+      },
+    }),
+
+    homepage: singleton({
+      label: 'Homepage',
+      path: 'src/content/pages/home',
+      format: { data: 'yaml' },
+      schema: {
+        eyebrow: fields.text({
+          label: 'Small line above the headline',
+          validation: { isRequired: true },
+        }),
+        headline: fields.text({
+          label: 'Headline',
+          description: 'The large line at the top of the homepage.',
+          validation: { isRequired: true },
+        }),
+        rosterHeading: fields.text({
+          label: 'Roster heading',
+          description: 'The small heading above the list of artists.',
+          validation: { isRequired: true },
+        }),
+      },
+    }),
+
+    seo: singleton({
+      label: 'Search & link previews',
+      path: 'src/content/pages/seo',
+      format: { data: 'yaml' },
+      schema: {
+        home: fields.text({
+          label: 'Homepage description',
+          description: seoDescription,
+          multiline: true,
+          validation: { isRequired: true },
+        }),
+        about: fields.text({
+          label: 'About page description',
+          description: seoDescription,
+          multiline: true,
+          validation: { isRequired: true },
+        }),
+        news: fields.text({
+          label: 'News page description',
+          description: seoDescription,
+          multiline: true,
+          validation: { isRequired: true },
+        }),
+      },
+    }),
+
+    siteSettings: singleton({
+      label: 'Site settings',
+      path: 'src/content/pages/site',
+      format: { data: 'yaml' },
+      schema: {
+        contactEmail: fields.text({
+          label: 'Contact email',
+          description: 'Shown in the footer and in the Contact block on the About page.',
+          validation: { isRequired: true, pattern: { regex: emailPattern, message: 'Enter a valid email address.' } },
+        }),
+        footerText: fields.text({
+          label: 'Footer text',
+          description: 'Shown after the © and the current year.',
+          defaultValue: 'Elsewise. All rights reserved.',
+          validation: { isRequired: true },
+        }),
+        footerLocation: fields.text({
+          label: 'Footer location',
+          defaultValue: 'Amsterdam',
+          validation: { isRequired: true },
+        }),
       },
     }),
   },

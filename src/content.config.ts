@@ -201,4 +201,69 @@ const liveDates = defineCollection({
   }),
 });
 
-export const collections = { artists, news, liveDates };
+/**
+ * The fixed marketing text, one file per Keystatic singleton under
+ * src/content/pages. Each collection holds exactly one entry, read with
+ * getEntry(). Required fields fail the build when missing or blank.
+ */
+const required = z.string().trim().min(1);
+
+const pageAbout = defineCollection({
+  loader: glob({ pattern: 'about.mdoc', base: './src/content/pages' }),
+  schema: ({ image }) =>
+    z.object({
+      intro: required,
+      teamHeading: required,
+      team: z
+        .array(
+          z.object({
+            name: required,
+            role: optionalText,
+            photo: image(),
+            photoAlt: required,
+            photoCredit: optionalCredit,
+            bio: required,
+          }),
+        )
+        .min(1),
+      contactLabel: required,
+    }),
+  // The About text is the Markdoc body of the file.
+});
+
+const pageHome = defineCollection({
+  loader: glob({ pattern: 'home.yaml', base: './src/content/pages' }),
+  schema: z.object({
+    eyebrow: required,
+    headline: required,
+    rosterHeading: required,
+  }),
+});
+
+const pageSeo = defineCollection({
+  loader: glob({ pattern: 'seo.yaml', base: './src/content/pages' }),
+  schema: z.object({
+    home: required,
+    about: required,
+    news: required,
+  }),
+});
+
+const siteSettings = defineCollection({
+  loader: glob({ pattern: 'site.yaml', base: './src/content/pages' }),
+  schema: z.object({
+    contactEmail: z.email(),
+    footerText: required,
+    footerLocation: required,
+  }),
+});
+
+export const collections = {
+  artists,
+  news,
+  liveDates,
+  pageAbout,
+  pageHome,
+  pageSeo,
+  siteSettings,
+};

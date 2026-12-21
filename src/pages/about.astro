@@ -1,74 +1,80 @@
 ---
-import { getCollection } from 'astro:content';
+import { getCollection, getEntry, render } from 'astro:content';
 import { Picture } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import founderPortrait from '../assets/images/about/founder.jpg';
+import { inlineEmphasis } from '../lib/text';
+import { getSeo, getSiteSettings } from '../lib/site';
 
 const artists = (await getCollection('artists'))
   .filter((artist) => artist.data.status !== 'archived')
   .sort((a, b) =>
     a.data.name.localeCompare(b.data.name, undefined, { sensitivity: 'base' }),
   );
+
+const page = await getEntry('pageAbout', 'about');
+if (!page) throw new Error('Missing src/content/pages/about.mdoc');
+const { Content } = await render(page);
+const { intro, teamHeading, team, contactLabel } = page.data;
+const { contactEmail } = await getSiteSettings();
+const seo = await getSeo();
+
+// One person reads as a founder note; two or more become a grid of cards.
+const multiple = team.length > 1;
+const paragraphs = (bio: string) =>
+  bio
+    .split(/\n\s*\n/)
+    .map((paragraph) => inlineEmphasis(paragraph.trim()))
+    .filter(Boolean);
 ---
 
-<BaseLayout
-  title="About"
-  description="Elsewise is an Amsterdam-based artist management agency representing a roster of jazz-rooted electronic, funk and instrumental acts."
->
+<BaseLayout title="About" description={seo.about}>
   <section class="about page">
     <h1>About</h1>
     <div class="about__grid">
       <div class="about__body stack">
-        <p class="about__lead">
-          Elsewise is a future-forward management agency based in Amsterdam.
-        </p>
-        <p>
-          We work with artists who come from serious musicianship and take it
-          somewhere new. Our roster mostly comes out of Amsterdam's jazz and
-          improvisation scene: players trained in harmony, groove and real-time
-          interplay who now apply that craft to electronic music, club culture
-          and genre-crossing projects.
-        </p>
-        <p>
-          That shapes how we work. The acts we represent range from cosmic funk
-          duos and instrumental bands to producer-pianists and live electronic
-          trios. They all build the music in real time on stage, and we look for
-          promoters, festivals and partners who value that.
-        </p>
-        <p>
-          Elsewise handles the day-to-day management of our artists: strategy,
-          releases, live development and partnerships. We are the first point of
-          contact for promoters, festivals, press and sync. For any enquiry about
-          an artist on the roster, get in touch and we'll get back to you
-          directly.
-        </p>
-        <p>
-          Press kits, hi-res photos, tech riders and stage plots for every artist
-          on the roster are available on request by email.
-        </p>
-        <section class="about__founder">
-          <h2 class="label">Founder</h2>
-          <div class="about__founder-content">
-            <figure class="about__portrait">
-              <Picture
-                src={founderPortrait}
-                alt="Portrait of Cedric van de Graaff"
-                formats={['avif', 'webp']}
-                widths={[320, 480, 640, 900]}
-                sizes="(min-width: 40rem) 14rem, min(100vw, 20rem)"
-                loading="lazy"
-              />
-              <figcaption class="credit">Photo: Kos Karathanasis</figcaption>
-            </figure>
-            <p>
-              Elsewise was founded in 2023 by Cedric van de Graaff, an
-              Amsterdam-based film composer, audio engineer and producer with a
-              long history in the electronic music industry. After studying
-              Audio Engineering at SAE Institute, Cedric worked at Songololo
-              Music and wrote music for film and television. It's that mix of
-              creative and industry experience that shapes how Elsewise works:
-              close to the music, focused on the long term.
-            </p>
+        <p class="about__lead">{intro}</p>
+        <Content />
+        <section class:list={['about__team', { 'about__team--multiple': multiple }]}>
+          <h2 class="label">{teamHeading}</h2>
+          <div class="about__team-list">
+            {
+              team.map((member) => (
+                <article class="about__member">
+                  <figure class="about__portrait">
+                    <Picture
+                      src={member.photo}
+                      alt={member.photoAlt}
+                      formats={['avif', 'webp']}
+                      widths={[320, 480, 640, 900]}
+                      sizes={
+                        multiple
+                          ? '(min-width: 40rem) 18rem, min(100vw, 20rem)'
+                          : '(min-width: 40rem) 14rem, min(100vw, 20rem)'
+                      }
+                      loading="lazy"
+                    />
+                    {member.photoCredit && (
+                      <figcaption class="credit">Photo: {member.photoCredit}</figcaption>
+                    )}
+                  </figure>
+                  <div class="about__member-text">
+                    {multiple && (
+                      <h3 class="about__member-name">
+                        {member.name}
+                        {member.role && (
+                          <span class="about__member-role">{member.role}</span>
+                        )}
+                      </h3>
+                    )}
+                    <div class="about__bio">
+                      {paragraphs(member.bio).map((paragraph) => (
+                        <p set:html={paragraph} />
+                      ))}
+                    </div>
+                  </div>
+                </article>
+              ))
+            }
           </div>
         </section>
       </div>
@@ -87,9 +93,9 @@ const artists = (await getCollection('artists'))
         </section>
         <section class="about__block">
           <h2 class="label">Contact</h2>
-          <p>Management enquiries</p>
+          <p>{contactLabel}</p>
           <p>
-            <a href="mailto:info@elsewisemgmt.com">info@elsewisemgmt.com</a>
+            <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
           </p>
         </section>
       </aside>
@@ -122,21 +128,23 @@ const artists = (await getCollection('artists'))
     align-content: start;
   }
 
-  .about__founder {
+  .about__team {
     margin-block-start: var(--space-xl);
   }
 
-  .about__founder h2 {
+  .about__team h2 {
     margin: 0 0 var(--space-sm);
   }
 
-  .about__founder-content {
+  .about__team-list {
     display: grid;
-    gap: var(--space-md);
+    gap: var(--space-xl) var(--space-lg);
   }
 
-  .about__founder-content p {
-    margin: 0;
+  .about__member {
+    display: grid;
+    gap: var(--space-md);
+    align-content: start;
   }
 
   .about__portrait {
@@ -148,6 +156,31 @@ const artists = (await getCollection('artists'))
     display: block;
     inline-size: 100%;
     block-size: auto;
+  }
+
+  .about__member-name {
+    font-size: var(--text-base);
+    margin-block-end: var(--space-xs);
+  }
+
+  .about__member-role {
+    display: block;
+    font-size: var(--text-sm);
+    font-weight: 400;
+    color: var(--color-ink-muted);
+  }
+
+  /* One step below the main About text (--text-base). */
+  .about__bio {
+    font-size: var(--text-sm);
+  }
+
+  .about__bio p {
+    margin: 0;
+  }
+
+  .about__bio p + p {
+    margin-block-start: var(--space-sm);
   }
 
   .about__block p {
@@ -196,10 +229,14 @@ const artists = (await getCollection('artists'))
   }
 
   @media (min-width: 40rem) {
-    .about__founder-content {
+    .about__team:not(.about__team--multiple) .about__member {
       grid-template-columns: 14rem minmax(0, 1fr);
       gap: var(--space-lg);
       align-items: start;
+    }
+
+    .about__team--multiple .about__team-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .about__portrait {
