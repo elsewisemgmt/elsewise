@@ -1,4 +1,7 @@
-/** The colour schemes selectable in the preview switcher. The first is the default. */
+/**
+ * The site's colour schemes: ids match the `[data-scheme="…"]` blocks in
+ * src/styles/global.css. Change DEFAULT_SCHEME to re-colour the whole site.
+ */
 export const schemes = [
   { id: 'paddock', label: 'Paddock' },
   { id: 'canal', label: 'Canal' },
@@ -8,4 +11,6 @@ export const schemes = [
   { id: 'mono', label: 'Mono' },
 ] as const;
 
-export const SCHEME_STORAGE_KEY = 'elsewise-scheme';
+export type SchemeId = (typeof schemes)[number]['id'];
+
+export const DEFAULT_SCHEME: SchemeId = 'mono';

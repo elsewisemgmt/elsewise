@@ -4,8 +4,7 @@ import { getImage } from 'astro:assets';
 import NavBar from '../components/pd/NavBar.astro';
 import MenuOverlay from '../components/pd/MenuOverlay.astro';
 import Footer from '../components/pd/Footer.astro';
-import SchemeSwitcher from '../components/pd/SchemeSwitcher.astro';
-import { schemes, SCHEME_STORAGE_KEY } from '../lib/schemes';
+import { DEFAULT_SCHEME } from '../lib/schemes';
 import { getSiteSettings } from '../lib/site';
 
 interface ShareImage {
@@ -45,20 +44,20 @@ const shareImage = {
 };
 // Computed at build time (pages are prerendered); each deploy refreshes the year.
 const year = new Date().getFullYear();
-const { contactEmail, footerText, footerLocation } = await getSiteSettings();
+const { footerText, footerLocation } = await getSiteSettings();
 
 const path = Astro.url.pathname;
-const menuLinks = [
-  { label: 'Roster', href: '/#roster', current: path === '/' || path.startsWith('/artists/') },
-  { label: 'News', href: '/news/', current: path.startsWith('/news') },
-  { label: 'About', href: '/about/', current: path.startsWith('/about') },
-  { label: 'Contact', href: '/about#contact', current: false },
+// On the homepage the current section comes from the scroll spy (scripts/nav-spy.ts).
+const navLinks = [
+  { id: 'roster', label: 'Roster', href: '/#roster', current: path.startsWith('/artists/') },
+  { id: 'news', label: 'News', href: '/#news', current: path.startsWith('/news') },
+  { id: 'about', label: 'About', href: '/#about', current: path.startsWith('/about') },
+  { id: 'contact', label: 'Contact', href: '/#contact', current: false },
 ];
-const schemeIds = schemes.map((scheme) => scheme.id);
 ---
 
 <!doctype html>
-<html lang="en" data-scheme="paddock">
+<html lang="en" data-scheme={DEFAULT_SCHEME}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -83,19 +82,15 @@ const schemeIds = schemes.map((scheme) => scheme.id);
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#282c20" />
+    <meta name="theme-color" content="#121212" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&family=Instrument+Serif:ital@0;1&display=swap"
     />
-    <script is:inline define:vars={{ schemeIds, storageKey: SCHEME_STORAGE_KEY }}>
+    <script is:inline>
       const root = document.documentElement;
-      try {
-        const saved = localStorage.getItem(storageKey);
-        if (schemeIds.includes(saved)) root.dataset.scheme = saved;
-      } catch {}
       root.classList.add('js');
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) root.classList.add('reveal-ready');
     </script>
@@ -103,18 +98,18 @@ const schemeIds = schemes.map((scheme) => scheme.id);
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
 
-    <NavBar />
-    <MenuOverlay links={menuLinks} footnote={footerLocation} />
+    <NavBar links={navLinks} />
+    <MenuOverlay links={navLinks} footnote={footerLocation} />
 
     <main id="main">
       <slot />
     </main>
 
-    <Footer email={contactEmail} legal={`© ${year} ${footerText}`} location={footerLocation} />
-    <SchemeSwitcher />
+    <Footer legal={`© ${year} ${footerText}`} location={footerLocation} />
 
     <script>
       import '../scripts/menu';
+      import '../scripts/nav-spy';
       import '../scripts/reveal-lines';
     </script>
   </body>

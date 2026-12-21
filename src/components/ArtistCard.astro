@@ -30,40 +30,50 @@ const widths = [400, 640, 960, 1280];
 const position = imageFocus ?? '50% 35%';
 ---
 
-<RevealCard title={name} meta={genreLine} href={`/artists/${artist.id}/`} ratio="4 / 5">
-  <Picture
-    src={heroImage.src}
-    alt={heroImage.alt}
-    formats={['avif', 'webp']}
-    widths={widths}
-    sizes={sizes}
-    loading={eager ? 'eager' : 'lazy'}
-    fetchpriority={eager ? 'high' : 'auto'}
-    style={`object-position: ${position}`}
-  />
-  <Fragment slot="reveal">
-    {
-      pressShot ? (
-        <Picture
-          src={pressShot.src}
-          alt={pressShot.alt}
-          formats={['avif', 'webp']}
-          widths={widths}
-          sizes={sizes}
-          loading="lazy"
-          style={`object-position: ${position}`}
-        />
-      ) : (
-        <div class="panel">
-          <p class="t-eyebrow">{genreLine}</p>
-          <p class="t-title-reg">{tagline}</p>
-        </div>
-      )
-    }
-  </Fragment>
-</RevealCard>
+<div class="entry">
+  <RevealCard title={name} href={`/artists/${artist.id}/`} ratio="4 / 5">
+    <Picture
+      src={heroImage.src}
+      alt={heroImage.alt}
+      formats={['avif', 'webp']}
+      widths={widths}
+      sizes={sizes}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : 'auto'}
+      style={`object-position: ${position}`}
+    />
+    <Fragment slot="reveal">
+      {
+        pressShot ? (
+          <Picture
+            src={pressShot.src}
+            alt={pressShot.alt}
+            formats={['avif', 'webp']}
+            widths={widths}
+            sizes={sizes}
+            loading="lazy"
+            style={`object-position: ${position}`}
+          />
+        ) : (
+          <div class="panel">
+            <p class="t-eyebrow">{genreLine}</p>
+            <p class="t-title-reg">{tagline}</p>
+          </div>
+        )
+      }
+    </Fragment>
+  </RevealCard>
+  <p class="entry__genres t-citation">{genreLine}</p>
+</div>
 
 <style>
+  .entry__genres {
+    margin: 0;
+    color: var(--ink-muted);
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+
   .panel {
     display: flex;
     flex-direction: column;

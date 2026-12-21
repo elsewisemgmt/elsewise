@@ -1,9 +1,9 @@
 ---
-// Props: links ({label, href, current}), socials ({label, href}[], optional), footnote (optional). Full-screen wipe-down menu (#site-menu); starts inert, opened by scripts/menu.ts.
+// Props: links ({id, label, href, current}), socials ({label, href}[], optional), footnote (optional). Phone-only (under 768px) full-screen wipe-down menu (#site-menu); starts inert, opened by scripts/menu.ts.
 import AccentText from './AccentText.astro';
 
 interface Props {
-  links: { label: string; href: string; current?: boolean }[];
+  links: { id: string; label: string; href: string; current?: boolean }[];
   socials?: { label: string; href: string }[];
   footnote?: string;
 }
@@ -20,6 +20,7 @@ const { links, socials = [], footnote } = Astro.props;
           href={link.href}
           style={`--i: ${i}`}
           aria-current={link.current ? 'page' : undefined}
+          data-spy={link.id}
         >
           <span class="menu__current" aria-hidden="true"></span>
           <AccentText text={link.label} />
@@ -103,7 +104,7 @@ const { links, socials = [], footnote } = Astro.props;
     visibility: hidden;
   }
 
-  .menu__link[aria-current='page'] .menu__current {
+  .menu__link[aria-current] .menu__current {
     visibility: visible;
   }
 
@@ -129,6 +130,12 @@ const { links, socials = [], footnote } = Astro.props;
   .menu__socials a:hover,
   .menu__socials a:focus-visible {
     color: var(--ink);
+  }
+
+  @media (min-width: 768px) {
+    .menu {
+      display: none;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

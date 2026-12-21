@@ -25,6 +25,11 @@ if (toggle && menu && nav) {
     toggle.focus();
   });
 
+  // The overlay is phone-only: leaving that width must close it and release the scroll lock.
+  window.matchMedia('(min-width: 768px)').addEventListener('change', (event) => {
+    if (event.matches) setOpen(false);
+  });
+
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) setOpen(false);
   });

@@ -1,0 +1,80 @@
+---
+// Props: email, label (small line under the title, e.g. the contact label or "Manager · Name"). The #contact section shared by every page; fills the screen below the nav (with the legal strip) and centres its content.
+import Button from './Button.astro';
+
+interface Props {
+  email: string;
+  label: string;
+}
+
+const { email, label } = Astro.props;
+---
+
+<section id="contact" class="section section--screen section--screen-last contact" data-tone="raised" aria-labelledby="contact-title">
+  <div class="section__inner contact__inner">
+    <div class="contact__intro">
+      <h2 id="contact-title" class="t-title-lg">Contact</h2>
+      <p class="t-label">{label}</p>
+    </div>
+    <div class="contact__action">
+      <a class="contact__email t-title-reg" href={`mailto:${email}`}>{email}</a>
+      <Button href={`mailto:${email}`} label="Email us" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .contact {
+    padding-block: var(--padding-med);
+  }
+
+  .contact__inner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--padding-small);
+  }
+
+  .contact__intro {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--gap) * 0.5);
+  }
+
+  .contact__intro p {
+    color: var(--ink-muted);
+  }
+
+  .contact__action {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--gap);
+    min-width: 0;
+  }
+
+  .contact__email {
+    color: inherit;
+    text-transform: none;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .contact__email:hover,
+  .contact__email:focus-visible {
+    color: var(--accent-text);
+  }
+
+  @media (min-width: 768px) {
+    .contact__inner {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--padding-large);
+    }
+
+    .contact__action {
+      align-items: flex-end;
+      text-align: right;
+    }
+  }
+</style>

@@ -2,12 +2,13 @@
 import { getCollection, getEntry } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ArtistCard from '../components/ArtistCard.astro';
+import HeroRotation from '../components/home/HeroRotation.astro';
+import PartnerTicker from '../components/home/PartnerTicker.astro';
 import NewsCard from '../components/NewsCard.astro';
 import Button from '../components/pd/Button.astro';
-import Callout from '../components/pd/Callout.astro';
+import ContactSection from '../components/pd/ContactSection.astro';
 import Eyebrow from '../components/pd/Eyebrow.astro';
 import ImpactHeading from '../components/pd/ImpactHeading.astro';
-import Marquee from '../components/pd/Marquee.astro';
 import Section from '../components/pd/Section.astro';
 import { getPublishedNews } from '../lib/news';
 import { getSeo, getSiteSettings } from '../lib/site';
@@ -23,44 +24,21 @@ if (!home) throw new Error('Missing src/content/pages/home.yaml');
 const about = (await getEntry('pageAbout', 'about'))?.data;
 if (!about) throw new Error('Missing src/content/pages/about.mdoc');
 const seo = await getSeo();
-const { contactEmail, footerLocation } = await getSiteSettings();
-
-/*
- * The featured artists sit under the hero in the same columns as the roster,
- * so nobody is shown larger than anybody else. The roster below still lists
- * everyone, featured artists included.
- */
-const featured = artists.filter((artist) => artist.data.featured).slice(0, 3);
+const { contactEmail } = await getSiteSettings();
+const partners = home.tickerEnabled ? about.partners : [];
 ---
 
 <BaseLayout title="Elsewise" description={seo.home}>
   <section class="section hero" data-tone="surface">
     <div class="section__inner hero__inner">
-      <Eyebrow large>{home.eyebrow}</Eyebrow>
-      <ImpactHeading as="h1" size="impact-lg" text={home.headline} class="hero__title" />
-      <Button href="#roster" label="See the roster" />
+      <div class="hero__text">
+        <Eyebrow large>{home.eyebrow}</Eyebrow>
+        <ImpactHeading as="h1" size="impact-lg" text={home.headline} class="hero__title" />
+        <Button href="#roster" label="See the roster" />
+      </div>
+      <HeroRotation artists={artists} />
     </div>
   </section>
-
-  {
-    featured.length > 0 && (
-      <section class="section featured" data-tone="surface" aria-label="Featured artists">
-        <div class="section__inner grid grid--roster">
-          {featured.map((artist, index) => (
-            <ArtistCard artist={artist} eager={index === 0} />
-          ))}
-        </div>
-      </section>
-    )
-  }
-
-  {
-    artists.length > 0 && (
-      <div class="marquee-band">
-        <Marquee items={artists.map((artist) => artist.data.name)} />
-      </div>
-    )
-  }
 
   {
     artists.length > 0 && (
@@ -89,21 +67,22 @@ const featured = artists.filter((artist) => artist.data.featured).slice(0, 3);
     )
   }
 
-  <Section id="about" theme="alt" title="About">
+  <Section id="about" theme="alt" title="About" class="section--screen">
     <p class="t-body-lg about__intro">{about.intro}</p>
+    {home.aboutBody && <p class="t-body about__body">{home.aboutBody}</p>}
     <div class="section-action">
       <Button href="/about/" label="More about us" variant="tertiary" />
     </div>
+    {
+      partners.length > 0 && (
+        <div class="about__ticker">
+          <PartnerTicker partners={partners} />
+        </div>
+      )
+    }
   </Section>
 
-  <Section id="contact" tone="raised" as="section" title="Contact">
-    <Callout
-      as="h3"
-      title={about.contactLabel}
-      body={`${contactEmail} · ${footerLocation}`}
-      action={{ label: 'Email us', href: `mailto:${contactEmail}` }}
-    />
-  </Section>
+  <ContactSection email={contactEmail} label={about.contactLabel} />
 </BaseLayout>
 
 <style>
@@ -117,7 +96,41 @@ const featured = artists.filter((artist) => artist.data.featured).slice(0, 3);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    gap: var(--padding-med);
+  }
+
+  .hero__text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     gap: calc(var(--gap) * 1.5);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  @media (min-width: 992px) {
+    .hero__inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.76fr);
+      align-items: center;
+      gap: var(--padding-med);
+    }
+
+    .hero {
+      align-items: center;
+      padding-block: var(--padding-med);
+    }
+
+    /* Frame height = viewport minus nav (5rem), hero padding (2 x 3rem) and the control row (4rem), so the whole hero fits the first screen. */
+    .hero__inner :global(.rotation) {
+      justify-self: end;
+      width: calc(min(44rem, 100svh - 15rem) * 0.8);
+      max-width: 100%;
+    }
+
+    .hero :global(.hero__title) {
+      font-size: clamp(3.25rem, 5.2vw, 6.5rem);
+    }
   }
 
   .hero :global(.hero__title) {
@@ -126,21 +139,26 @@ const featured = artists.filter((artist) => artist.data.featured).slice(0, 3);
     hyphens: none;
   }
 
-  .featured {
-    padding-top: 0;
-  }
-
-  .marquee-band {
-    padding-block: var(--padding-small);
-    background: var(--surface);
-    color: var(--ink);
-  }
-
   .section-action {
     margin-top: var(--padding-med);
   }
 
   .about__intro {
     max-width: 65ch;
+  }
+
+  .about__body {
+    max-width: 60ch;
+    margin: var(--padding-small) 0 0;
+  }
+
+  /* Full-bleed: break out of the section's inline padding and the content max width. */
+  .about__ticker {
+    width: 100vw;
+    margin: var(--padding-med) 0 0 calc(50% - 50vw);
+  }
+
+  :global(#about) {
+    overflow-x: clip;
   }
 </style>

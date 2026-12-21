@@ -1,15 +1,34 @@
 ---
-// Props: none. Sticky header: logo home link, nav-size "Contact" button and the menu toggle (controls #site-menu, wired by scripts/menu.ts).
+// Props: links ({id, label, href, current}[]). Sticky header: logo home link, nav-size buttons (links from 768px, "Contact" always) and, on phones only, the menu toggle (controls #site-menu, wired by scripts/menu.ts).
 import Logo from '../../assets/brand/elsewise-logo.svg';
 import Button from './Button.astro';
+
+interface Props {
+  links: { id: string; label: string; href: string; current?: boolean }[];
+}
+
+const { links } = Astro.props;
 ---
 
 <header class="nav" data-nav>
   <a class="nav__brand" href="/" aria-label="Elsewise home">
     <Logo aria-hidden="true" focusable="false" />
   </a>
-  <div class="nav__actions">
-    <Button href="/about#contact" label="Contact" size="nav" icon={false} />
+  <nav class="nav__actions" aria-label="Primary">
+    {links.map((link) => (
+      <Button
+        class:list={[link.id !== 'contact' && 'nav__link']}
+        href={link.href}
+        label={link.label}
+        size="nav"
+        icon={false}
+        indicator
+        current={link.current}
+        data-spy={link.id}
+      />
+    ))}
+  </nav>
+  <div class="nav__toggle">
     <button type="button" class="toggle" data-menu-toggle aria-expanded="false" aria-controls="site-menu">
       <span class="visually-hidden">Menu</span>
       <span class="toggle__bar toggle__bar--short" aria-hidden="true"></span>
@@ -51,6 +70,16 @@ import Button from './Button.astro';
     display: flex;
     align-items: center;
     gap: calc(var(--gap) * 0.5);
+    margin-inline-start: auto;
+  }
+
+  .nav__toggle {
+    display: flex;
+    align-items: center;
+  }
+
+  .nav__actions :global(.nav__link) {
+    display: none;
   }
 
   .toggle {
@@ -103,6 +132,16 @@ import Button from './Button.astro';
 
   .toggle[aria-expanded='true'] .toggle__bar--long {
     transform: translateY(-0.45rem) rotate(-45deg);
+  }
+
+  @media (min-width: 768px) {
+    .nav__actions :global(.nav__link) {
+      display: inline-flex;
+    }
+
+    .nav__toggle {
+      display: none;
+    }
   }
 
   @media (max-width: 479px) {

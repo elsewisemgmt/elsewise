@@ -2,7 +2,7 @@
 import { getCollection, getEntry, render } from 'astro:content';
 import { Image, Picture } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Callout from '../components/pd/Callout.astro';
+import ContactSection from '../components/pd/ContactSection.astro';
 import Eyebrow from '../components/pd/Eyebrow.astro';
 import HighlightTable from '../components/pd/HighlightTable.astro';
 import ImpactHeading from '../components/pd/ImpactHeading.astro';
@@ -20,7 +20,7 @@ const page = await getEntry('pageAbout', 'about');
 if (!page) throw new Error('Missing src/content/pages/about.mdoc');
 const { Content } = await render(page);
 const { intro, teamHeading, team, partnersHeading, partners, contactLabel } = page.data;
-const { contactEmail, footerLocation } = await getSiteSettings();
+const { contactEmail } = await getSiteSettings();
 const seo = await getSeo();
 
 const rosterRows = artists.map((artist) => ({
@@ -127,15 +127,7 @@ const paragraphs = (bio: string) =>
     )
   }
 
-  <Section id="contact" theme="alt">
-    <Callout
-      as="h2"
-      eyebrow="Contact"
-      title={contactLabel}
-      body={`${contactEmail} · ${footerLocation}`}
-      action={{ label: 'Email us', href: `mailto:${contactEmail}` }}
-    />
-  </Section>
+  <ContactSection email={contactEmail} label={contactLabel} />
 </BaseLayout>
 
 <style>

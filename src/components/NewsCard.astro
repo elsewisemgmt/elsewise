@@ -1,7 +1,6 @@
 ---
 import { Picture } from 'astro:assets';
 import type { PublishedPost } from '../lib/news';
-import RevealCard from './pd/RevealCard.astro';
 
 interface Props {
   post: PublishedPost;
@@ -16,7 +15,6 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
 });
 const host = externalUrl ? new URL(externalUrl).hostname.replace(/^www\./, '') : undefined;
-const meta = [dateFormat.format(date), host].filter(Boolean).join(' · ');
 
 /* Three columns from 992px, two from 480px, one below; same box as the roster. */
 const sizes = [
@@ -27,28 +25,123 @@ const sizes = [
 ].join(', ');
 ---
 
-<RevealCard
-  title={title}
-  meta={meta}
+<a
+  class="card"
   href={externalUrl ?? `/news/${post.id}/`}
   target={externalUrl ? '_blank' : undefined}
   rel={externalUrl ? 'noopener noreferrer' : undefined}
-  ratio="4 / 3"
 >
-  <Picture
-    src={coverImage.src}
-    alt={coverImage.alt}
-    formats={['avif', 'webp']}
-    widths={[400, 640, 960, 1280]}
-    sizes={sizes}
-    loading="lazy"
-  />
-  <div slot="reveal" class="panel">
-    <p class="t-body">{excerpt}</p>
+  <div class="card__frame">
+    <div class="card__base">
+      <Picture
+        src={coverImage.src}
+        alt={coverImage.alt}
+        formats={['avif', 'webp']}
+        widths={[400, 640, 960, 1280]}
+        sizes={sizes}
+        loading="lazy"
+      />
+    </div>
+    <div class="card__reveal">
+      <div class="panel">
+        <p class="t-body">{excerpt}</p>
+      </div>
+    </div>
   </div>
-</RevealCard>
+  <div class="card__caption">
+    <p class="card__line t-citation">
+      <time datetime={date.toISOString()}>{dateFormat.format(date)}</time>
+      {host && <span class="card__host">{host}</span>}
+    </p>
+    <p class="card__title t-label">{title}</p>
+  </div>
+</a>
 
 <style>
+  /* Same hover behaviour as pd/RevealCard, with a two-line caption (date and source, then title). */
+  .card {
+    display: block;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .card__frame {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-small);
+    background: var(--surface-raised);
+    outline: 1px solid var(--line);
+    outline-offset: -1px;
+    overflow: clip;
+    transition: outline-color var(--duration-default) var(--ease-default);
+  }
+
+  .card:hover .card__frame,
+  .card:focus-visible .card__frame {
+    outline-color: var(--accent);
+  }
+
+  .card__base,
+  .card__reveal {
+    position: absolute;
+    inset: 0;
+  }
+
+  .card__base :global(picture),
+  .card__base :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .card__base {
+    transition: transform var(--duration-default) var(--ease-default);
+  }
+
+  .card:hover .card__base,
+  .card:focus-visible .card__base {
+    transform: scale(1.1);
+  }
+
+  .card__reveal {
+    clip-path: ellipse(100% 0% at 50% 0);
+    transform: scale(1.05);
+    transition:
+      clip-path var(--duration-default) var(--ease-default),
+      transform var(--duration-default) var(--ease-default);
+  }
+
+  .card:hover .card__reveal,
+  .card:focus-visible .card__reveal {
+    clip-path: ellipse(100% 120% at 50% 0%);
+    transform: scale(1);
+  }
+
+  .card__caption {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-top: calc(var(--gap) * 0.5);
+  }
+
+  .card__line {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--gap);
+    margin: 0;
+    color: var(--ink-muted);
+  }
+
+  .card__host {
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+
+  .card__title {
+    margin: 0;
+  }
+
   .panel {
     display: flex;
     align-items: flex-end;
@@ -57,5 +150,13 @@ const sizes = [
     background: var(--accent);
     color: var(--on-accent);
     overflow: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card__frame,
+    .card__base,
+    .card__reveal {
+      transition: none;
+    }
   }
 </style>

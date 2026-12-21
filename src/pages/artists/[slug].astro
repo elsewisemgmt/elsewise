@@ -7,7 +7,7 @@ import ListenLinks from '../../components/ListenLinks.astro';
 import SocialLinks from '../../components/SocialLinks.astro';
 import ContactLink from '../../components/ContactLink.astro';
 import Button from '../../components/pd/Button.astro';
-import Callout from '../../components/pd/Callout.astro';
+import ContactSection from '../../components/pd/ContactSection.astro';
 import Eyebrow from '../../components/pd/Eyebrow.astro';
 import HighlightTable from '../../components/pd/HighlightTable.astro';
 import ImpactHeading from '../../components/pd/ImpactHeading.astro';
@@ -58,7 +58,7 @@ const documents = [
 
 const heroSizes = '(min-width: 992px) 45vw, 100vw';
 const siteEmail = (await getSiteSettings()).contactEmail;
-const contactTitle = manager?.name ?? 'Get in touch';
+const contactLabel = manager ? `Manager · ${manager.name}` : 'Get in touch';
 const contactEmail = manager?.email ?? siteEmail;
 
 // Rendered at build time by src/pages/og/artists/[slug].jpg.ts, the whole photo on the site's dark background.
@@ -219,15 +219,7 @@ const neighbours = [
       )
     }
 
-    <Section id="contact" theme="alt" tone="surface">
-      <Callout
-        as="h2"
-        eyebrow={manager ? 'Manager' : 'Contact'}
-        title={contactTitle}
-        body={contactEmail}
-        action={{ label: 'Email', href: `mailto:${contactEmail}` }}
-      />
-    </Section>
+    <ContactSection email={contactEmail} label={contactLabel} />
 
     <Section as="div" tone="deep">
       <nav class="artist__neighbours" aria-label="More artists">

@@ -248,6 +248,8 @@ const pageHome = defineCollection({
     eyebrow: required,
     headline: required,
     rosterHeading: required,
+    tickerEnabled: z.boolean().default(true),
+    aboutBody: z.string().optional(),
   }),
 });
 
