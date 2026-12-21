@@ -2,5 +2,7 @@ eyebrow: Amsterdam-based Artist Management Agency
 headline: A home for *genre-crossing* artists.
 rosterHeading: Roster (A–Z)
 aboutBody: >-
-  Elsewise handles the day-to-day management of our artists: strategy, releases, live development and partnerships. We work with artists who come from serious musicianship and take it somewhere new.
-tickerEnabled: true
+  Elsewise handles the day-to-day management of our artists: strategy, releases,
+  live development and partnerships. We work with artists who come from serious
+  musicianship and take it somewhere new.
+tickerEnabled: false
