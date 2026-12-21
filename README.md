@@ -224,6 +224,16 @@ more it becomes a two-column grid of cards with name, role and bio. Change the
 team heading from "Founder" to e.g. "Team" when more people are added. In a bio,
 leave a blank line between paragraphs and wrap words in `*asterisks*` for italics.
 
+Partners on the About page: add them under **Partners** in the About page
+editor, below the people. Each partner has a name (shown as a tooltip on hover
+and read by screen readers), a logo, an optional link (opens in a new tab) and a
+"Keep original colours" tick box. Use an SVG or PNG with a transparent
+background. Logos are shown in white at reduced opacity (full opacity on hover)
+so a mixed set looks consistent; tick "Keep original colours" for a logo that
+must stay in its own colours. A logo on a solid background box would turn into a
+white rectangle. The list ships empty, and the whole Partners section (heading
+included) is hidden while it is empty.
+
 Files are stored in `src/content/pages/` and the schemas are in
 `src/content.config.ts`.
 

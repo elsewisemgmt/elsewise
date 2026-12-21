@@ -1,6 +1,6 @@
 ---
 import { getCollection, getEntry, render } from 'astro:content';
-import { Picture } from 'astro:assets';
+import { Image, Picture } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { inlineEmphasis } from '../lib/text';
 import { getSeo, getSiteSettings } from '../lib/site';
@@ -14,7 +14,7 @@ const artists = (await getCollection('artists'))
 const page = await getEntry('pageAbout', 'about');
 if (!page) throw new Error('Missing src/content/pages/about.mdoc');
 const { Content } = await render(page);
-const { intro, teamHeading, team, contactLabel } = page.data;
+const { intro, teamHeading, team, partnersHeading, partners, contactLabel } = page.data;
 const { contactEmail } = await getSiteSettings();
 const seo = await getSeo();
 
@@ -77,6 +77,41 @@ const paragraphs = (bio: string) =>
             }
           </div>
         </section>
+        {
+          partners.length > 0 && (
+            <section class="about__partners">
+              <h2 class="label">{partnersHeading}</h2>
+              <ul class="about__partner-list">
+                {partners.map((partner) => {
+                  const logo = (
+                    <Image
+                      src={partner.logo}
+                      alt={partner.name}
+                      title={partner.name}
+                      height={96}
+                      loading="lazy"
+                      class:list={[
+                        'about__partner-logo',
+                        { 'about__partner-logo--original': partner.keepColours },
+                      ]}
+                    />
+                  );
+                  return (
+                    <li class="about__partner">
+                      {partner.url ? (
+                        <a href={partner.url} target="_blank" rel="noopener noreferrer">
+                          {logo}
+                        </a>
+                      ) : (
+                        <span class="about__partner-cell">{logo}</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )
+        }
       </div>
       <aside class="about__aside" aria-label="Roster and contact">
         <section class="about__block">
@@ -139,6 +174,51 @@ const paragraphs = (bio: string) =>
   .about__team-list {
     display: grid;
     gap: var(--space-xl) var(--space-lg);
+  }
+
+  .about__partners {
+    margin-block-start: var(--space-xl);
+  }
+
+  .about__partners h2 {
+    margin: 0 0 var(--space-sm);
+  }
+
+  .about__partner-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-sm);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .about__partner a,
+  .about__partner-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    block-size: 3.5rem;
+    padding: var(--space-xs);
+  }
+
+  /* White by default so mixed logos sit together; opt out per partner. */
+  .about__partners :global(.about__partner-logo) {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+    filter: brightness(0) invert(1);
+    opacity: 0.65;
+    transition: opacity var(--duration) var(--ease);
+  }
+
+  .about__partners :global(.about__partner-logo--original) {
+    filter: none;
+  }
+
+  .about__partner a:hover :global(.about__partner-logo),
+  .about__partner a:focus-visible :global(.about__partner-logo) {
+    opacity: 1;
   }
 
   .about__member {
@@ -242,9 +322,17 @@ const paragraphs = (bio: string) =>
     .about__portrait {
       max-inline-size: none;
     }
+
+    .about__partner-list {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
   }
 
   @media (min-width: 64rem) {
+    .about__partner-list {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
     .about__grid {
       grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
       gap: var(--space-2xl);

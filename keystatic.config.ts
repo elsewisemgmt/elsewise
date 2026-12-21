@@ -392,6 +392,45 @@ export default config({
             itemLabel: (props) => props.fields.name.value || 'Person',
           },
         ),
+        partnersHeading: fields.text({
+          label: 'Partners heading',
+          description: 'The small heading above the partner logos.',
+          defaultValue: 'Partners',
+          validation: { isRequired: true },
+        }),
+        partners: fields.array(
+          fields.object({
+            name: fields.text({
+              label: 'Name',
+              description: 'Used for the tooltip on hover and for screen readers.',
+              validation: { isRequired: true },
+            }),
+            logo: fields.image({
+              label: 'Logo',
+              description:
+                'SVG or PNG with a transparent background works best. Logos are shown in white unless "Keep original colours" is ticked; a logo on a solid background box would turn into a white rectangle.',
+              directory: 'src/assets/images/about/partners',
+              publicPath: '../../assets/images/about/partners/',
+              validation: { isRequired: true },
+            }),
+            url: fields.url({
+              label: 'Link',
+              description: 'Optional. Makes the logo a link that opens in a new tab.',
+            }),
+            keepColours: fields.checkbox({
+              label: 'Keep original colours',
+              description:
+                'Tick to show the logo in its own colours instead of white.',
+              defaultValue: false,
+            }),
+          }),
+          {
+            label: 'Partners',
+            description:
+              'Logos shown below the team on the About page. Leave empty to hide the section.',
+            itemLabel: (props) => props.fields.name.value || 'Partner',
+          },
+        ),
         contactLabel: fields.text({
           label: 'Contact line',
           description:

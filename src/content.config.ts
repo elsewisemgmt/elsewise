@@ -226,6 +226,17 @@ const pageAbout = defineCollection({
           }),
         )
         .min(1),
+      partnersHeading: required.default('Partners'),
+      partners: z
+        .array(
+          z.object({
+            name: required,
+            logo: image(),
+            url: optionalUrl,
+            keepColours: z.boolean().default(false),
+          }),
+        )
+        .default([]),
       contactLabel: required,
     }),
   // The About text is the Markdoc body of the file.
