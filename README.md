@@ -511,3 +511,17 @@ Not a later pass:
 
 Press kits, live dates UI, contact form routing, schema.org markup and further
 SEO, Bandsintown or Notion integrations. There is no analytics and there are no third-party scripts.
+
+### Richer homepage (instead of a one-pager)
+
+Considered turning the site into a one-pager and decided against it. Artist pages
+are shareable press-kit links with their own preview images, news posts need their
+own pages and links, separate pages get their own search/link-preview text (the
+Keystatic "Search & link previews" entry), a single long page gets heavy on
+mobile, and the About/team/partners work is page-based.
+
+Option to revisit: keep the separate pages but add short teasers to the homepage
+below the roster, each linking to its full page. That means About in brief (intro
+line plus "More about Elsewise →"), a partners logo strip once there are 6+
+partners, and the contact email. Reuse the existing About page Keystatic entry so
+nothing is entered twice. Combines well with a Live Dates "Next shows" strip.
