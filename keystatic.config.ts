@@ -348,7 +348,7 @@ export default config({
         teamHeading: fields.text({
           label: 'Team heading',
           description:
-            'The small heading above the people. Change "Founder" to e.g. "Team" once more people are added.',
+            'The heading above the people, e.g. "Team".',
           defaultValue: 'Founder',
           validation: { isRequired: true },
         }),
@@ -361,7 +361,7 @@ export default config({
             role: fields.text({
               label: 'Role',
               description:
-                'e.g. Founder. Optional. Only shown when there is more than one person.',
+                'e.g. Founder. Shown under the name.',
             }),
             photo: fields.image({
               label: 'Photo',

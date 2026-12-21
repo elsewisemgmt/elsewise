@@ -56,8 +56,8 @@ const paragraphs = (bio: string) =>
                 src={member.photo}
                 alt={member.photoAlt}
                 formats={['avif', 'webp']}
-                widths={[320, 480, 640, 900]}
-                sizes="(min-width: 48rem) 20rem, calc(100vw - 2 * var(--padding-container))"
+                widths={[448, 640, 900, 1280]}
+                sizes="(min-width: 48rem) 14rem, min(14rem, calc(100vw - 2 * var(--padding-container)))"
                 loading="lazy"
               />
               {member.photoCredit && (
@@ -65,8 +65,10 @@ const paragraphs = (bio: string) =>
               )}
             </figure>
             <div class="about__member-text">
-              {member.role && <Eyebrow>{member.role}</Eyebrow>}
-              <h3 class="t-title-reg">{member.name}</h3>
+              <div class="about__member-head">
+                <h3 class="t-title-reg">{member.name}</h3>
+                {member.role && <Eyebrow>{member.role}</Eyebrow>}
+              </div>
               <div class="about__bio t-body">
                 {paragraphs(member.bio).map((paragraph) => (
                   <p set:html={paragraph} />
@@ -154,26 +156,26 @@ const paragraphs = (bio: string) =>
 
   .about__team {
     display: grid;
-    gap: var(--padding-med) var(--gap);
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: calc(var(--gap) * 3);
   }
 
   .about__member {
     display: grid;
     gap: var(--gap);
-    align-content: start;
-    max-width: 65ch;
+    align-items: start;
   }
 
   .about__portrait {
+    max-width: 14rem;
     margin: 0;
   }
 
   .about__portrait :global(img) {
     display: block;
     width: 100%;
-    max-width: 20rem;
     height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
     border-radius: var(--radius-small);
   }
 
@@ -186,7 +188,29 @@ const paragraphs = (bio: string) =>
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: calc(var(--gap) * 0.6);
+    gap: var(--gap);
+  }
+
+  .about__member-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(var(--gap) * 0.4);
+  }
+
+  .about__bio {
+    max-width: 65ch;
+  }
+
+  @media (min-width: 48rem) {
+    .about__member {
+      grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+      column-gap: var(--gap);
+    }
+
+    .about__portrait {
+      max-width: 14rem;
+    }
   }
 
   .about__partner-list {
