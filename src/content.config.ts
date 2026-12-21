@@ -145,7 +145,6 @@ const artists = defineCollection({
       stagePlot: optionalAssetRef,
       bookingTerritories: optionalText,
 
-      featured: z.boolean().default(false),
       order: z.number().int().default(0),
     }),
   // longBio is the Markdoc body of the file, not a frontmatter field.

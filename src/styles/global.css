@@ -28,7 +28,7 @@
   --palette-grey-on-track: #b9bbad;
 
   /* Type families */
-  --font-sans: 'Mona Sans', Arial, sans-serif;
+  --font-sans: 'Mona Sans Variable', 'Mona Sans', Arial, sans-serif;
   --font-serif: 'Instrument Serif', Georgia, serif;
 
   /* Fluid type sizes: phone (375px) up to the 1728px design width */

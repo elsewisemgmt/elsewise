@@ -219,7 +219,6 @@ export default config({
           description: 'e.g. Benelux, DE, UK',
         }),
 
-        featured: fields.checkbox({ label: 'Featured', defaultValue: false }),
         order: fields.integer({
           label: 'Order',
           description: 'Lower numbers sort first on the roster.',
