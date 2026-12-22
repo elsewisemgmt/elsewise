@@ -2,6 +2,7 @@ import { defineCollection, reference } from 'astro:content';
 import { glob } from 'astro/loaders';
 // Astro 7 deprecates re-exporting zod from astro:content; import it directly.
 import { z } from 'zod';
+import { BACKGROUND_VALUES, DEFAULT_BACKGROUND } from './lib/backgrounds';
 
 /**
  * Keystatic writes `null` or `""` for optional fields the editor left blank,
@@ -270,6 +271,8 @@ const siteSettings = defineCollection({
     contactEmail: z.email(),
     footerText: required,
     footerLocation: required,
+    background: z.enum(BACKGROUND_VALUES).default(DEFAULT_BACKGROUND),
+    backgroundAllSections: z.boolean().default(true),
   }),
 });
 

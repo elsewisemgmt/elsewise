@@ -1,0 +1,170 @@
+---
+// Props: none. Decorative animated page background behind all content; <html data-bg> picks one of lib/backgrounds.ts (set from Keystatic by BaseLayout). Grain, light and type are CSS; scripts/bg adds a canvas for the rest.
+---
+
+<div class="bg" aria-hidden="true">
+  <div class="bg__grain"></div>
+  <div class="bg__light">
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
+  <div class="bg__type">
+    <div>
+      <span>Elsewise</span>
+      <span>Elsewise</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  import '../../scripts/bg';
+</script>
+
+<style>
+  .bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    /* Fade in below the sticky nav, which is solid, so there is no hard edge. */
+    mask-image: linear-gradient(to bottom, transparent var(--nav-height), #000 calc(var(--nav-height) + 6rem));
+  }
+
+  /* Added by scripts/bg, so it carries no scope attribute. */
+  .bg :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .bg__grain,
+  .bg__light,
+  .bg__type {
+    display: none;
+  }
+
+  :global(html[data-bg='grain']) .bg__grain,
+  :global(html[data-bg='light']) .bg__light {
+    display: block;
+  }
+
+  :global(html[data-bg='type']) .bg__type {
+    display: flex;
+    align-items: center;
+    height: 100%;
+  }
+
+  /* "All sections": a section clips its own copy of the fixed layer to its box; its tokens colour it. */
+  :global(.section:has(> .bg)) {
+    clip-path: inset(0);
+  }
+
+  :global(.section[data-tone='raised'] > .bg) {
+    --bg-fill: var(--surface-raised);
+  }
+
+  :global(.section[data-tone='deep'] > .bg) {
+    --bg-fill: var(--surface-deep);
+  }
+
+  :global(.section[data-tone='accent'] > .bg) {
+    --bg-fill: var(--accent);
+    --ink: var(--on-accent);
+    --ink-muted: var(--on-accent);
+    --accent: var(--on-accent);
+    --line: color-mix(in srgb, var(--on-accent) 20%, transparent);
+  }
+
+  /* Two identical words, shifted by half the track, make a seamless loop. */
+  .bg__type div {
+    display: flex;
+    flex: none;
+    animation: bg-type 120s linear infinite;
+  }
+
+  .bg__type span {
+    padding-right: 0.25em;
+    font-size: 62vh;
+    font-weight: 900;
+    font-stretch: 125%;
+    line-height: 1;
+    text-transform: uppercase;
+    /* Filled with the surface over a double-width stroke: hides the variable font's overlapping inner contours. */
+    color: var(--bg-fill, var(--surface));
+    -webkit-text-stroke: 2px var(--line);
+    paint-order: stroke fill;
+  }
+
+  @keyframes bg-type {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  /* The noise is only a mask, so the grain takes its colour from --ink. */
+  .bg__grain {
+    position: absolute;
+    inset: -8rem;
+    background: var(--ink);
+    opacity: 0.06;
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='3' intercept='-1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: bg-grain 1s infinite;
+    animation-timing-function: steps(1);
+  }
+
+  @keyframes bg-grain {
+    0% {
+      transform: translate(0, 0);
+    }
+    20% {
+      transform: translate(-3rem, 2rem);
+    }
+    40% {
+      transform: translate(2rem, -4rem);
+    }
+    60% {
+      transform: translate(-5rem, -1rem);
+    }
+    80% {
+      transform: translate(4rem, 3rem);
+    }
+  }
+
+  /* Stage lights: soft radial pools, moved with transforms only. */
+  .bg__light span {
+    position: absolute;
+    width: 90vmax;
+    height: 90vmax;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 7%, transparent), transparent);
+    animation: bg-light 47s var(--ease-default) infinite alternate;
+  }
+
+  .bg__light span:nth-child(1) {
+    top: -30vmax;
+    left: -30vmax;
+    --drift: translate3d(45vw, 25vh, 0) scale(1.15);
+  }
+
+  .bg__light span:nth-child(2) {
+    top: 10vh;
+    right: -45vmax;
+    --drift: translate3d(-40vw, 30vh, 0) scale(0.85);
+    animation-duration: 61s;
+  }
+
+  .bg__light span:nth-child(3) {
+    bottom: -50vmax;
+    left: 10vw;
+    --drift: translate3d(25vw, -35vh, 0) scale(1.1);
+    animation-duration: 79s;
+  }
+
+  @keyframes bg-light {
+    to {
+      transform: var(--drift);
+    }
+  }
+</style>

@@ -272,6 +272,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* On html, not body, so the fixed background layer (z-index -1) shows above it. */
+  background: var(--surface);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -296,7 +298,6 @@ html.menu-open {
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--surface);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--fs-body);
@@ -581,8 +582,12 @@ button {
 .section {
   position: relative;
   padding: var(--section-padding) var(--padding-container);
-  background: var(--surface);
   color: var(--ink);
+}
+
+/* Plain sections stay transparent so the page background shows; alt and toned ones cover it. */
+.section[data-theme='alt'] {
+  background: var(--surface);
 }
 
 .section[data-tone='raised'] {
@@ -596,6 +601,15 @@ button {
 .section[data-tone='accent'] {
   background: var(--accent);
   color: var(--on-accent);
+}
+
+/* With the background on all sections, a dark toned section fades in from a plain one above it, within its top padding. */
+html[data-bg-all] .section[data-tone='surface']:not([data-theme='alt']) + .section[data-tone='raised']:not([data-theme='alt']) {
+  background-image: linear-gradient(var(--surface), var(--surface-raised) var(--section-padding));
+}
+
+html[data-bg-all] .section[data-tone='surface']:not([data-theme='alt']) + .section[data-tone='deep']:not([data-theme='alt']) {
+  background-image: linear-gradient(var(--surface), var(--surface-deep) var(--section-padding));
 }
 
 .section--screen {

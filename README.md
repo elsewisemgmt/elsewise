@@ -551,3 +551,28 @@ The site ships with six colour schemes. Mono is the one in use.
 **Where the colours live:** `src/styles/global.css`, in one `[data-scheme="…"]` block per scheme. Each block sets the semantic tokens `--surface`, `--surface-raised`, `--surface-deep`, `--ink`, `--ink-muted`, `--accent`, `--on-accent`, `--accent-text`, `--line` and `--line-strong`. Below them, each scheme has a `[data-theme="alt"]` block: the contrast variant used by sections marked `theme="alt"` (such as About). Components only use these tokens, so nothing else needs editing. The footer strip uses the scheme's accent, and the focus ring (`--focus`) follows the scheme too.
 
 **Adding a scheme:** copy an existing block (and its alt block) in `global.css`, rename it to `[data-scheme="yourname"]`, change the values, and add `{ id: 'yourname', label: 'Yourname' }` to `src/lib/schemes.ts`. Keep text contrast at 4.5:1 or better against its background, and make sure `--on-accent` text is readable on `--accent` fills.
+
+## Animated background
+
+A subtle animation runs behind the pages. To change it, open Keystatic and go to **Site → Site settings**:
+
+- **Animated background**: which one to show. Dots is the one in use.
+- **Background on all sections**: also show it inside tinted and light sections (drawn dark on light ones). When off, those sections cover it.
+
+The options:
+
+- **None**: the flat surface.
+- **Dots**: a fine dot grid with a ripple every few seconds.
+- **Light**: three soft pools of light drifting like stage lights.
+- **Grain**: animated film grain.
+- **Contours**: slowly morphing topographic lines.
+- **Wave**: faint horizontal lines moving like an audio waveform.
+- **Mesh**: soft colour spots drifting into each other, with a hint of the accent in coloured schemes.
+- **Halftone**: a tilted print dot screen whose dots swell and fade.
+- **Spectrum**: thin equaliser bars pulsing along the bottom (decorative, no audio).
+- **Spotlight**: a faint line grid lit around the pointer; the light wanders on touch screens.
+- **Type**: a giant outlined "ELSEWISE" scrolling slowly.
+
+**Previewing:** add `?bg=mesh` (any option above, in lower case) and/or `?bgall=0` or `?bgall=1` to a page address. This changes that page view only and saves nothing.
+
+All options take their colours from the scheme tokens and hold still under reduced motion. The code is in `src/components/pd/Background.astro` and `src/scripts/bg/`; the list of options is `src/lib/backgrounds.ts`.

@@ -1,4 +1,5 @@
 import { config, collection, fields, singleton } from '@keystatic/core';
+import { BACKGROUNDS, DEFAULT_BACKGROUND } from './src/lib/backgrounds';
 
 /**
  * Image paths are stored relative to the entry file so Astro's `image()`
@@ -522,6 +523,17 @@ export default config({
           label: 'Footer location',
           defaultValue: 'Amsterdam',
           validation: { isRequired: true },
+        }),
+        background: fields.select({
+          label: 'Animated background',
+          description: 'The subtle animation behind the pages.',
+          options: BACKGROUNDS,
+          defaultValue: DEFAULT_BACKGROUND,
+        }),
+        backgroundAllSections: fields.checkbox({
+          label: 'Background on all sections',
+          description: 'Also show it behind the tinted and light sections (drawn dark on light sections).',
+          defaultValue: true,
         }),
       },
     }),

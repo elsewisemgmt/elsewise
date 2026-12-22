@@ -8,6 +8,7 @@ import NavBar from '../components/pd/NavBar.astro';
 import MenuOverlay from '../components/pd/MenuOverlay.astro';
 import Footer from '../components/pd/Footer.astro';
 import BackToTop from '../components/pd/BackToTop.astro';
+import Background from '../components/pd/Background.astro';
 import { DEFAULT_SCHEME } from '../lib/schemes';
 import { getSiteSettings } from '../lib/site';
 import { plainDashes, serializeJsonLd } from '../lib/seo';
@@ -54,7 +55,7 @@ const shareImage = {
 };
 // Computed at build time (pages are prerendered); each deploy refreshes the year.
 const year = new Date().getFullYear();
-const { footerText, footerLocation } = await getSiteSettings();
+const { footerText, footerLocation, background, backgroundAllSections } = await getSiteSettings();
 
 const path = Astro.url.pathname;
 // On the homepage the current section comes from the scroll spy (scripts/nav-spy.ts).
@@ -67,7 +68,7 @@ const navLinks = [
 ---
 
 <!doctype html>
-<html lang="en" data-scheme={DEFAULT_SCHEME}>
+<html lang="en" data-scheme={DEFAULT_SCHEME} data-bg={background} data-bg-all={backgroundAllSections ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -101,6 +102,7 @@ const navLinks = [
     </script>
   </head>
   <body>
+    <Background />
     <a class="skip-link" href="#main">Skip to content</a>
 
     <NavBar links={navLinks} />
