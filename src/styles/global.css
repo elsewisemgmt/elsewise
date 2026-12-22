@@ -603,13 +603,56 @@ button {
   color: var(--on-accent);
 }
 
-/* With the background on all sections, a dark toned section fades in from a plain one above it, within its top padding. */
-html[data-bg-all] .section[data-tone='surface']:not([data-theme='alt']) + .section[data-tone='raised']:not([data-theme='alt']) {
-  background-image: linear-gradient(var(--surface), var(--surface-raised) var(--section-padding));
+/*
+ * With the background on all sections, neighbouring sections blend, within their padding so content stays on its
+ * solid colour (scripts/bg/fades.ts marks them). A plain one turns solid so its own copy of the background can draw.
+ */
+html[data-bg-all] .section[data-fade] {
+  isolation: isolate;
+  background-image: linear-gradient(var(--fade-from, transparent), transparent var(--section-padding));
 }
 
-html[data-bg-all] .section[data-tone='surface']:not([data-theme='alt']) + .section[data-tone='deep']:not([data-theme='alt']) {
-  background-image: linear-gradient(var(--surface), var(--surface-deep) var(--section-padding));
+html[data-bg-all] .section[data-tone='surface'][data-fade] {
+  background-color: var(--surface);
+}
+
+html[data-bg-all] .section > .bg {
+  z-index: -2;
+}
+
+/*
+ * Strong contrast: each side eases to the halfway colour (smoothstep) over its own padding. The overlay sits
+ * above the background copy, so the marks fade out towards the boundary too.
+ */
+html[data-bg-all] .section[data-mix-top]::before,
+html[data-bg-all] .section[data-mix-bottom]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  z-index: -1;
+  height: var(--section-padding);
+  pointer-events: none;
+  background: linear-gradient(
+    var(--direction),
+    var(--mix),
+    color-mix(in srgb, var(--mix) 70.4%, transparent) 20%,
+    color-mix(in srgb, var(--mix) 43.2%, transparent) 40%,
+    color-mix(in srgb, var(--mix) 20.8%, transparent) 60%,
+    color-mix(in srgb, var(--mix) 5.6%, transparent) 80%,
+    transparent
+  );
+}
+
+html[data-bg-all] .section[data-mix-top]::before {
+  --mix: var(--mix-top);
+  --direction: to bottom;
+  top: 0;
+}
+
+html[data-bg-all] .section[data-mix-bottom]::after {
+  --mix: var(--mix-bottom);
+  --direction: to top;
+  bottom: 0;
 }
 
 .section--screen {

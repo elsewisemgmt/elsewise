@@ -557,7 +557,7 @@ The site ships with six colour schemes. Mono is the one in use.
 A subtle animation runs behind the pages. To change it, open Keystatic and go to **Site → Site settings**:
 
 - **Animated background**: which one to show. Dots is the one in use.
-- **Background on all sections**: also show it inside tinted and light sections (drawn dark on light ones). When off, those sections cover it.
+- **Background on all sections**: also show it inside tinted and light sections (drawn dark on light ones), and fade each section in from the colour above it. When off, those sections cover it and edges are hard.
 
 The options:
 
