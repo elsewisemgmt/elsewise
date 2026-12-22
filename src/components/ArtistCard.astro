@@ -51,7 +51,8 @@ const position = imageFocus ?? '50% 35%';
             formats={['avif', 'webp']}
             widths={widths}
             sizes={sizes}
-            loading="lazy"
+            loading="eager"
+            fetchpriority="low"
             style={`object-position: ${position}`}
           />
         )
@@ -64,7 +65,9 @@ const position = imageFocus ?? '50% 35%';
               src={logo.src}
               alt=""
               width={640}
-              loading="lazy"
+              loading="eager"
+              fetchpriority="low"
+              decoding="async"
               class:list={['reveal__logo', { 'reveal__logo--original': logoKeepColours }]}
             />
           ) : (
