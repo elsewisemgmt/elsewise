@@ -43,8 +43,10 @@ const sizes = [
       />
     </div>
     <div class="card__reveal">
-      <div class="panel">
-        <p class="t-body">{excerpt}</p>
+      <div class="card__reveal-inner">
+        <div class="panel">
+          <p class="t-body">{excerpt}</p>
+        </div>
       </div>
     </div>
   </div>
@@ -73,6 +75,7 @@ const sizes = [
     outline: 1px solid var(--line);
     outline-offset: -1px;
     overflow: clip;
+    isolation: isolate;
     transition: outline-color var(--duration-default) var(--ease-default);
   }
 
@@ -81,10 +84,11 @@ const sizes = [
     outline-color: var(--accent);
   }
 
-  .card__base,
-  .card__reveal {
+  .card__base {
     position: absolute;
     inset: 0;
+    /* Stays composited so nothing is re-rasterised (1px jump, flicker) when the zoom ends. */
+    will-change: transform;
   }
 
   .card__base :global(picture),
@@ -104,20 +108,40 @@ const sizes = [
     transform: scale(1.1);
   }
 
+  /* Curtain wipe using transforms only: the oversized mask slides down with a curved lower edge while the inner box counter-slides, so the content stays still. On hover the curve ends up below the frame, where the frame clips it away. */
   .card__reveal {
+    position: absolute;
+    top: 0;
+    left: -50%;
+    width: 200%;
+    height: 120%;
     overflow: hidden;
+    border-radius: 0 0 50% 50% / 0 0 80% 80%;
+    transform: translateY(-100%);
+  }
+
+  /* Exactly the frame's box. 120% of its own height equals the mask's 100%. */
+  .card__reveal-inner {
+    position: absolute;
+    top: 0;
+    left: 25%;
+    width: 50%;
+    height: calc(100% / 1.2);
     container-type: size;
-    clip-path: ellipse(100% 0% at 50% 0);
-    transform: scale(1.05);
-    transition:
-      clip-path var(--duration-default) var(--ease-default),
-      transform var(--duration-default) var(--ease-default);
+    transform: translateY(120%);
+  }
+
+  .card__reveal,
+  .card__reveal-inner {
+    will-change: transform;
+    transition: transform var(--duration-default) var(--ease-default);
   }
 
   .card:hover .card__reveal,
-  .card:focus-visible .card__reveal {
-    clip-path: ellipse(100% 120% at 50% 0%);
-    transform: scale(1);
+  .card:focus-visible .card__reveal,
+  .card:hover .card__reveal-inner,
+  .card:focus-visible .card__reveal-inner {
+    transform: translateY(0);
   }
 
   .card__caption {
@@ -251,7 +275,8 @@ const sizes = [
   @media (prefers-reduced-motion: reduce) {
     .card__frame,
     .card__base,
-    .card__reveal {
+    .card__reveal,
+    .card__reveal-inner {
       transition: none;
     }
   }
