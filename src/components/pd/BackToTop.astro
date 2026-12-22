@@ -1,0 +1,41 @@
+---
+// Props: none. Floating "Back to top" icon button, bottom-right on every page; hidden and inert until scripts/back-to-top.ts sees the page scrolled past one screen.
+import Button from './Button.astro';
+---
+
+<div class="back-to-top" data-back-to-top inert>
+  <Button variant="icon" label="Back to top" data-back-to-top-button>
+    <svg slot="icon" viewBox="0 0 12 12" fill="none"><path d="M6 11V1M2 5l4-4 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" /></svg>
+  </Button>
+</div>
+
+<style>
+  .back-to-top {
+    position: fixed;
+    right: calc(var(--gap) * 2 + env(safe-area-inset-right));
+    bottom: calc(var(--legal-height) + var(--gap) + env(safe-area-inset-bottom));
+    z-index: 30;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(0.75rem);
+    transition:
+      opacity var(--duration-default) var(--ease-default),
+      transform var(--duration-default) var(--ease-default),
+      visibility var(--duration-default) var(--ease-default);
+  }
+
+  .back-to-top[data-visible] {
+    visibility: visible;
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .back-to-top :global(.btn[data-variant='icon']) {
+    background: var(--surface);
+  }
+
+  .back-to-top :global(.btn[data-variant='icon']:hover),
+  .back-to-top :global(.btn[data-variant='icon']:focus-visible) {
+    background: var(--accent);
+  }
+</style>

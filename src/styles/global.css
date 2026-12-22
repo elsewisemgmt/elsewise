@@ -284,6 +284,11 @@ html {
   scroll-margin-top: var(--nav-height);
 }
 
+/* The roster heading, not the section's padding, lands just under the nav so the cards show. */
+#roster {
+  scroll-margin-top: calc(var(--nav-height) - var(--section-padding) + var(--gap));
+}
+
 html.menu-open {
   overflow: hidden;
 }

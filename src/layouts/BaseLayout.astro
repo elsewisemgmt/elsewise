@@ -7,6 +7,7 @@ import { getImage } from 'astro:assets';
 import NavBar from '../components/pd/NavBar.astro';
 import MenuOverlay from '../components/pd/MenuOverlay.astro';
 import Footer from '../components/pd/Footer.astro';
+import BackToTop from '../components/pd/BackToTop.astro';
 import { DEFAULT_SCHEME } from '../lib/schemes';
 import { getSiteSettings } from '../lib/site';
 import { plainDashes, serializeJsonLd } from '../lib/seo';
@@ -109,11 +110,13 @@ const navLinks = [
       <slot />
     </main>
 
+    <BackToTop />
     <Footer legal={`© ${year} ${footerText}`} location={footerLocation} />
 
     <script>
       import '../scripts/menu';
       import '../scripts/nav-spy';
+      import '../scripts/back-to-top';
       import '../scripts/reveal-lines';
     </script>
   </body>
