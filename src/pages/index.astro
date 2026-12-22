@@ -12,6 +12,7 @@ import ImpactHeading from '../components/pd/ImpactHeading.astro';
 import Section from '../components/pd/Section.astro';
 import { getPublishedNews } from '../lib/news';
 import { getSeo, getSiteSettings } from '../lib/site';
+import { organizationJsonLd } from '../lib/seo';
 
 const artists = (await getCollection('artists'))
   .filter((artist) => artist.data.status !== 'archived')
@@ -28,7 +29,7 @@ const { contactEmail } = await getSiteSettings();
 const partners = home.tickerEnabled ? about.partners : [];
 ---
 
-<BaseLayout title="Elsewise" description={seo.home}>
+<BaseLayout title="Elsewise" description={seo.home} jsonLd={organizationJsonLd(Astro.site, contactEmail)}>
   <section class="section hero" data-tone="surface">
     <div class="section__inner hero__inner">
       <div class="hero__text">

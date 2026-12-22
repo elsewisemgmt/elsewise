@@ -9,6 +9,7 @@ import MenuOverlay from '../components/pd/MenuOverlay.astro';
 import Footer from '../components/pd/Footer.astro';
 import { DEFAULT_SCHEME } from '../lib/schemes';
 import { getSiteSettings } from '../lib/site';
+import { plainDashes, serializeJsonLd } from '../lib/seo';
 
 interface ShareImage {
   src: string;
@@ -25,11 +26,16 @@ interface Props {
   imageAlt?: string;
   type?: 'website' | 'article';
   publishedTime?: Date;
+  /** Structured data for this page: one schema.org object or an array of them. */
+  jsonLd?: object | object[];
 }
 
-const { title, description, image, imageAlt, type = 'website', publishedTime } = Astro.props;
+const { title: rawTitle, description: rawDescription, image, imageAlt: rawImageAlt, type = 'website', publishedTime, jsonLd } = Astro.props;
+const title = plainDashes(rawTitle);
+const description = rawDescription && plainDashes(rawDescription);
+const imageAlt = rawImageAlt && plainDashes(rawImageAlt);
 const siteName = 'Elsewise';
-const fullTitle = title === siteName ? siteName : `${title} — ${siteName}`;
+const fullTitle = title === siteName ? `${siteName} - Artist Management` : `${title} - ${siteName}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 
 // Link previews want an absolute URL at 1.91:1.
@@ -86,6 +92,7 @@ const navLinks = [
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#121212" />
+    {jsonLd && <script is:inline type="application/ld+json" set:html={serializeJsonLd(jsonLd)} />}
     <script is:inline>
       const root = document.documentElement;
       root.classList.add('js');

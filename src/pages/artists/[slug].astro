@@ -15,6 +15,7 @@ import Pill from '../../components/pd/Pill.astro';
 import Section from '../../components/pd/Section.astro';
 import { getSiteSettings } from '../../lib/site';
 import { resolveAssetUrl, assetFileName } from '../../lib/assets';
+import { artistDescription, breadcrumbJsonLd } from '../../lib/seo';
 
 export const getStaticPaths = (async () => {
   const artists = (await getCollection('artists'))
@@ -77,13 +78,31 @@ const documentRows = documents.map((doc) => ({
   href: resolveAssetUrl(doc.ref),
 }));
 const hasHighlights = glanceSections.length > 0 || bookingTerritories || documents.length > 0;
+const description = artistDescription(name, genres, tagline);
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'MusicGroup',
+    name,
+    url: canonical,
+    description,
+    image: new URL(shareImage.src, Astro.site).href,
+    genre: genres,
+    ...(Object.values(links).length > 0 && { sameAs: Object.values(links) }),
+  },
+  breadcrumbJsonLd(Astro.site, [
+    { name: 'Home', path: '/' },
+    { name, path: Astro.url.pathname },
+  ]),
+];
 const neighbours = [
   { artist: previous, label: 'Previous' },
   { artist: next, label: 'Next' },
 ].flatMap((entry) => (entry.artist ? [{ ...entry, artist: entry.artist }] : []));
 ---
 
-<BaseLayout title={name} description={tagline} image={shareImage} imageAlt={heroImage.alt}>
+<BaseLayout title={name} description={description} image={shareImage} imageAlt={heroImage.alt} jsonLd={jsonLd}>
   <article>
     <Section as="div">
       <div class="artist__name" style={`--chars: ${Math.max(name.length, 6)}`}>

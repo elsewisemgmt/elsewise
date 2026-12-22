@@ -4,6 +4,7 @@ import cloudflare from '@astrojs/cloudflare';
 import react from '@astrojs/react';
 import markdoc from '@astrojs/markdoc';
 import keystatic from '@keystatic/astro';
+import sitemap from '@astrojs/sitemap';
 
 /*
  * Keystatic's "create the GitHub App for me" flow converts a GitHub
@@ -44,7 +45,13 @@ export default defineConfig({
         }),
       }),
 
-  integrations: [react(), markdoc(), keystatic()],
+  integrations: [
+    react(),
+    markdoc(),
+    keystatic(),
+    // Only public HTML pages: the admin UI, its API and the generated share images stay out.
+    sitemap({ filter: (page) => !/^https?:\/\/[^/]+\/(keystatic|api|og)(\/|$)/.test(page) }),
+  ],
 
   // The Cloudflare adapter otherwise auto-provisions a KV namespace to back
   // Astro sessions. Nothing here uses them — the only on-demand routes are

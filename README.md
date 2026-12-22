@@ -507,6 +507,15 @@ Not a later pass:
 
 ---
 
+## SEO
+
+- **Sitemap:** `@astrojs/sitemap` writes `sitemap-index.xml` and `sitemap-0.xml` at build. The filter in `astro.config.mjs` leaves out `/keystatic`, `/api` and `/og`. `public/robots.txt` allows everything and points to the sitemap.
+- **Titles:** the homepage is "Elsewise - Artist Management"; every other page is "Page - Elsewise" (built in `BaseLayout.astro`).
+- **Descriptions:** home, About and News come from the "Search & link previews" entry in Keystatic (`src/content/pages/seo.yaml`). An artist page builds its own: "Name - genres. Tagline. Managed by Elsewise, Amsterdam.", trimmed to 160 characters at a word boundary. A news post uses its excerpt.
+- **Structured data (JSON-LD):** helpers live in `src/lib/seo.ts` and pages pass them to `BaseLayout` through the `jsonLd` prop. Home and About get Organization, artist pages get MusicGroup plus a breadcrumb, news posts get a breadcrumb.
+- **Keystatic stays out of search:** `src/middleware.ts` adds `X-Robots-Tag: noindex, nofollow` to `/keystatic` and `/api/keystatic`. `robots.txt` deliberately does not block them, so search engines can see that header.
+- **Writing rule:** titles and descriptions use a normal hyphen (-), never an em dash (—) or en dash (–). `BaseLayout` normalises them automatically, including in structured data.
+
 ## Not built yet
 
 Press kits, live dates UI, contact form routing, schema.org markup and further

@@ -9,6 +9,7 @@ import Eyebrow from '../../components/pd/Eyebrow.astro';
 import ImpactHeading from '../../components/pd/ImpactHeading.astro';
 import Section from '../../components/pd/Section.astro';
 import { getPublishedNews } from '../../lib/news';
+import { breadcrumbJsonLd } from '../../lib/seo';
 
 export const getStaticPaths = (async () => {
   const posts = await getPublishedNews();
@@ -31,6 +32,11 @@ const artists = await Promise.all(relatedArtists.map((ref) => getEntry(ref)));
   imageAlt={coverImage.alt}
   type="article"
   publishedTime={date}
+  jsonLd={breadcrumbJsonLd(Astro.site, [
+    { name: 'Home', path: '/' },
+    { name: 'News', path: '/news/' },
+    { name: title, path: Astro.url.pathname },
+  ])}
 >
   <Section as="article">
     <header class="post__head">

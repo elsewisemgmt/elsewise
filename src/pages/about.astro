@@ -9,6 +9,7 @@ import ImpactHeading from '../components/pd/ImpactHeading.astro';
 import Section from '../components/pd/Section.astro';
 import { inlineEmphasis } from '../lib/text';
 import { getSeo, getSiteSettings } from '../lib/site';
+import { organizationJsonLd } from '../lib/seo';
 
 const artists = (await getCollection('artists'))
   .filter((artist) => artist.data.status !== 'archived')
@@ -35,7 +36,7 @@ const paragraphs = (bio: string) =>
     .filter(Boolean);
 ---
 
-<BaseLayout title="About" description={seo.about}>
+<BaseLayout title="About" description={seo.about} jsonLd={organizationJsonLd(Astro.site, contactEmail)}>
   <Section>
     <ImpactHeading as="h1" size="impact-reg" text="About" />
     <div class="about__intro">
