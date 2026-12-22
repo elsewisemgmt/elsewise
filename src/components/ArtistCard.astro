@@ -56,7 +56,7 @@ const position = imageFocus ?? '50% 35%';
           />
         )
       }
-      {!pressShot && <p class="t-eyebrow">{genreLine}</p>}
+      {!pressShot && <p class="reveal__genres t-eyebrow">{genreLine}</p>}
       <div class="reveal__mark">
         {
           logo ? (
@@ -74,7 +74,7 @@ const position = imageFocus ?? '50% 35%';
           )
         }
       </div>
-      {!pressShot && <p class="t-title-reg">{tagline}</p>}
+      {!pressShot && <p class="reveal__tagline t-title-reg">{tagline}</p>}
     </div>
   </RevealCard>
   <p class="entry__genres t-citation">{genreLine}</p>
@@ -91,17 +91,13 @@ const position = imageFocus ?? '50% 35%';
   /* The card link already carries the name, so the logo is decorative (empty alt) and the name fallback is aria-hidden. */
   .reveal {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: var(--gap);
     width: 100%;
     height: 100%;
-    padding: var(--padding-small);
     background: var(--accent);
     color: var(--on-accent);
     overflow-wrap: normal;
     hyphens: none;
+    container-type: size;
   }
 
   .reveal :global(picture) {
@@ -109,15 +105,40 @@ const position = imageFocus ?? '50% 35%';
     inset: 0;
   }
 
+  /* The mark sits at the exact centre of the card; genres and tagline are pinned to the edges and never move it. */
   .reveal__mark {
-    position: relative;
+    position: absolute;
+    inset: 0;
     z-index: 2;
     display: grid;
-    flex: 1;
-    min-height: 0;
     place-items: center;
+    padding-inline: var(--padding-small);
+  }
+
+  .reveal__genres,
+  .reveal__tagline {
+    position: absolute;
+    inset-inline: var(--padding-small);
+    z-index: 2;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    container-type: size;
+  }
+
+  .reveal__genres {
+    inset-block-start: var(--padding-small);
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .reveal__tagline {
+    inset-block-end: var(--padding-small);
+    font-size: clamp(1.125rem, 1.6cqi + 0.5rem, 1.75rem);
+    line-height: 1.1;
+    letter-spacing: -0.05em;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 
   /* Over a press photo: white mark on a light radial scrim (35% at most) so the photo stays visible. */
@@ -136,8 +157,8 @@ const position = imageFocus ?? '50% 35%';
   .reveal :global(.reveal__logo) {
     width: auto;
     height: auto;
-    max-width: 60cqw;
-    max-height: 40cqh;
+    max-width: 55cqw;
+    max-height: 30cqh;
     object-fit: contain;
     filter: brightness(0);
   }
@@ -153,6 +174,8 @@ const position = imageFocus ?? '50% 35%';
 
   .reveal__name {
     max-width: 100%;
+    max-height: 30cqh;
+    overflow: hidden;
     font-size: min(var(--fs-title-lg), 9cqw);
     text-align: center;
     overflow-wrap: normal;
