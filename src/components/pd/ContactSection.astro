@@ -58,8 +58,9 @@ const { email, label, contacts = [] } = Astro.props;
 
   .contact__people {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));
     gap: var(--padding-med) calc(var(--gap) * 2);
+    width: 100%;
     min-width: 0;
   }
 
