@@ -201,6 +201,8 @@ replaced; everything else is only filled in if it is empty.
   second.
 - To run it locally, use `npm run unfurl` (add `-- --dry-run` to preview
   without writing anything).
+- To re-read only the summary of existing posts, overwriting what is there:
+  `npm run unfurl -- --refresh-excerpt src/content/news/<slug>.mdoc`.
 
 ### Editing site text
 

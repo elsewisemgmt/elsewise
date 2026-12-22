@@ -168,7 +168,7 @@ const sizes = [
     margin: 0;
   }
 
-  /* Top-aligned. The line height is a fixed 1.5rem so the number of whole lines that fit the panel (height minus 2 x 1.5rem padding) can be set in steps from the container height; the last line ends with an ellipsis and none is cut. */
+  /* Top-aligned. The line height is a fixed 1.5rem so the number of whole lines that fit the panel (height minus 2 x 1.5rem padding) can be set in steps from the container height; the last line ends with an ellipsis and none is cut. Only the -webkit- clamp is set: the standard line-clamp property makes Chrome compute display:flow-root and the clamp stops applying. */
   .panel {
     height: 100%;
     padding: 1.5rem;
@@ -184,7 +184,6 @@ const sizes = [
     line-height: 1.5rem;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: var(--lines);
-    line-clamp: var(--lines);
     overflow: hidden;
   }
 

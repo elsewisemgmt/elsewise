@@ -9,7 +9,7 @@ import Eyebrow from '../../components/pd/Eyebrow.astro';
 import ImpactHeading from '../../components/pd/ImpactHeading.astro';
 import Section from '../../components/pd/Section.astro';
 import { getPublishedNews } from '../../lib/news';
-import { breadcrumbJsonLd } from '../../lib/seo';
+import { breadcrumbJsonLd, trimDescription } from '../../lib/seo';
 
 export const getStaticPaths = (async () => {
   const posts = await getPublishedNews();
@@ -27,7 +27,7 @@ const artists = await Promise.all(relatedArtists.map((ref) => getEntry(ref)));
 
 <BaseLayout
   title={title}
-  description={excerpt}
+  description={trimDescription(excerpt)}
   image={coverImage.src}
   imageAlt={coverImage.alt}
   type="article"

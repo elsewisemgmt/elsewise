@@ -43,14 +43,18 @@ export function breadcrumbJsonLd(site: URL | undefined, crumbs: { name: string; 
   };
 }
 
+/** Caps a description at `max` characters: cut at a word boundary with "…", and only when it is cut. */
+export function trimDescription(text: string, max = MAX_DESCRIPTION): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const atWord = cut.slice(0, cut.lastIndexOf(' '));
+  return `${atWord.replace(/[\s,;:.-]+$/, '')}…`;
+}
+
 /** "Name - genres. Tagline. Managed by Elsewise, Amsterdam." trimmed to 160 characters at a word boundary. */
 export function artistDescription(name: string, genres: string[], tagline: string): string {
   const head = `${name}${genres.length > 0 ? ` - ${genres.join(', ')}` : ''}.`;
   const trimmed = tagline.trim();
   const sentence = trimmed && !/[.!?…]$/.test(trimmed) ? `${trimmed}.` : trimmed;
-  const full = plainDashes([head, sentence, 'Managed by Elsewise, Amsterdam.'].filter(Boolean).join(' '));
-  if (full.length <= MAX_DESCRIPTION) return full;
-  const cut = full.slice(0, MAX_DESCRIPTION - 1);
-  const atWord = cut.slice(0, cut.lastIndexOf(' '));
-  return `${atWord.replace(/[\s,;:.-]+$/, '')}…`;
+  return trimDescription(plainDashes([head, sentence, 'Managed by Elsewise, Amsterdam.'].filter(Boolean).join(' ')));
 }

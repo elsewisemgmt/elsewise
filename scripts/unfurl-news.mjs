@@ -3,19 +3,23 @@
  * Fills in news posts from their external link ("Fill in from link").
  *
  * Usage: node scripts/unfurl-news.mjs [--dry-run] [paths...]
+ *        node scripts/unfurl-news.mjs --refresh-excerpt [--dry-run] paths...
  *
  * A post is processed when `externalUrl` is set and `autofill` is true. The
  * page's preview metadata (Open Graph, Twitter cards, JSON-LD, <title>) is
  * written into the post's frontmatter; the Markdoc body is never touched.
  * Whether or not it worked, `autofill` is set to false afterwards so the post
  * is not retried on every push. Exit code is 1 if any candidate failed.
+ *
+ * With --refresh-excerpt, only the `excerpt` of the given posts is re-read from
+ * their link and overwritten, whatever `autofill` says.
  */
 import { appendFileSync } from 'node:fs';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { isMap, parse, parseDocument } from 'yaml';
+import { isMap, parse, parseDocument, stringify } from 'yaml';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NEWS_DIR = path.join(ROOT, 'src/content/news');
@@ -28,7 +32,7 @@ const PAGE_TIMEOUT_MS = 15_000;
 const IMAGE_TIMEOUT_MS = 20_000;
 const MAX_PAGE_BYTES = 3 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
-const MAX_EXCERPT = 280;
+const MAX_EXCERPT = 600;
 const MAX_IMAGE_WIDTH = 2400;
 
 const SOCIAL_HOSTS = [
@@ -226,11 +230,15 @@ export function extractMetadata(html, pageUrl) {
     if (withoutSite) title = withoutSite;
   }
 
-  const description = collapse(
-    first('og:description', 'twitter:description', 'description') ??
-      jsonLdFirst(jsonLd, ['description']) ??
-      '',
-  );
+  // Sites often cap og:description, so take the longest one on offer.
+  const description = [
+    meta['og:description'],
+    meta['twitter:description'],
+    meta.description,
+    jsonLdFirst(jsonLd, ['description']),
+  ]
+    .map((v) => collapse(v ?? ''))
+    .reduce((longest, v) => (v.length > longest.length ? v : longest));
 
   const imageCandidates = [
     first('og:image:secure_url', 'og:image', 'twitter:image', 'twitter:image:src'),
@@ -345,11 +353,8 @@ function missingFields(data) {
   return missing;
 }
 
-/**
- * Computes everything a candidate needs, or throws with a reader-friendly
- * message. Nothing is written to the document here.
- */
-async function unfurl(data, artists) {
+/** Reads the preview metadata behind a post's link, or throws like `unfurl`. */
+async function fetchMetadata(data) {
   const url = String(data.externalUrl).trim();
   let parsed;
   try {
@@ -365,6 +370,15 @@ async function unfurl(data, artists) {
   if (/^(client challenge|just a moment\.*|attention required.*|access denied|robot check)$/i.test(meta.title)) {
     throw new Error('the site blocked automated access — fill this post in by hand');
   }
+  return meta;
+}
+
+/**
+ * Computes everything a candidate needs, or throws with a reader-friendly
+ * message. Nothing is written to the document here.
+ */
+async function unfurl(data, artists) {
+  const meta = await fetchMetadata(data);
 
   const needExcerpt = isEmpty(data.excerpt);
   if (needExcerpt && !meta.description) throw new Error('no description found on the page');
@@ -405,7 +419,19 @@ function annotate(level, file, message) {
   }
 }
 
-async function processFile(file, artists, dryRun) {
+/** Returns the frontmatter with its `excerpt` entry replaced and all else as it was. */
+function replaceExcerpt(yaml, doc, excerpt) {
+  // Folded block scalar, as Keystatic writes long text.
+  const entry = stringify({ excerpt }, { defaultStringType: 'BLOCK_FOLDED', defaultKeyType: 'PLAIN' });
+  const pair = doc.contents?.items.find((p) => String(p.key) === 'excerpt');
+  if (!pair) return `${yaml}\n${entry.trimEnd()}`;
+  const start = pair.key.range[0];
+  const end = pair.value?.range[2] ?? pair.key.range[2];
+  const newline = yaml.slice(start, end).endsWith('\n') ? '\n' : '';
+  return yaml.slice(0, start) + entry.trimEnd() + newline + yaml.slice(end);
+}
+
+async function processFile(file, artists, { dryRun, refreshExcerpt }) {
   const slug = path.basename(file, '.mdoc');
   const text = await readFile(file, 'utf8');
   const fm = /^---\r?\n([\s\S]*?)\r?\n---(?=\r?\n|$)/.exec(text);
@@ -423,6 +449,24 @@ async function processFile(file, artists, dryRun) {
     return;
   }
   const data = doc.toJS() ?? {};
+  const fmStart = text.indexOf(fm[1], fm.index);
+  const withFrontmatter = (yaml) => text.slice(0, fmStart) + yaml + text.slice(fmStart + fm[1].length);
+
+  if (refreshExcerpt) {
+    if (isEmpty(data.externalUrl)) throw new Error('no external link to read the excerpt from');
+    const { description } = await fetchMetadata(data);
+    if (!description) throw new Error('no description found on the page');
+    const excerpt = truncateExcerpt(description);
+    if (excerpt === data.excerpt) {
+      console.log('  ok, excerpt already up to date');
+      return;
+    }
+    console.log(`  ${dryRun ? 'would set' : 'set'} excerpt (${excerpt.length} characters): ${excerpt}`);
+    if (!dryRun) await writeFile(file, withFrontmatter(replaceExcerpt(fm[1], doc, excerpt)));
+    report.changed.push(file);
+    return;
+  }
+
   const isCandidate = !isEmpty(data.externalUrl) && data.autofill === true;
 
   if (!isCandidate) {
@@ -492,8 +536,7 @@ async function processFile(file, artists, dryRun) {
   doc.set('autofill', false);
   changes.push('autofill: false');
 
-  const fmStart = text.indexOf(fm[1], fm.index);
-  const out = text.slice(0, fmStart) + doc.toString({ lineWidth: 0 }).replace(/\n+$/, '') + text.slice(fmStart + fm[1].length);
+  const out = withFrontmatter(doc.toString({ lineWidth: 0 }).replace(/\n+$/, ''));
 
   for (const c of changes) console.log(`  ${dryRun ? 'would set' : 'set'} ${c}`);
   if (out !== text) {
@@ -520,7 +563,14 @@ function writeSummary() {
 async function main() {
   const args = process.argv.slice(2);
   const dryRun = args.includes('--dry-run');
+  const refreshExcerpt = args.includes('--refresh-excerpt');
   const paths = args.filter((a) => !a.startsWith('--'));
+  // Overwriting text is opt-in per post, never every post at once.
+  if (refreshExcerpt && !paths.length) {
+    console.error('--refresh-excerpt needs the paths of the posts to refresh');
+    process.exitCode = 1;
+    return;
+  }
 
   const files = paths.length
     ? paths.map((p) => path.resolve(p))
@@ -532,7 +582,7 @@ async function main() {
   const artists = await loadArtists();
   for (const file of files) {
     try {
-      await processFile(file, artists, dryRun);
+      await processFile(file, artists, { dryRun, refreshExcerpt });
     } catch (err) {
       report.failures.push({ file, message: err.message });
       annotate('error', file, err.message);
